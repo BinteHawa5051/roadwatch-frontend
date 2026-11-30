@@ -1,0 +1,221 @@
+import type {
+  AnalyticsSummary,
+  DamageTicketResponse,
+  HTTPValidationError,
+  ImageReportResultResponse,
+  TicketListParams,
+  TicketListResponse,
+  TicketPriorityUpdate,
+  TicketUpdate,
+  ValidationError,
+} from "@/types/api";
+
+export const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_BASE_URL || "https://backend-cep-os.vercel.app"
+).replace(/\/+$/, "");
+
+export function resolveMediaUrl(
+  url: string | null | undefined,
+): string | null {
+  if (!url) {
+    return null;
+  }
+
+  if (url.startsWith("http://") || url.startsWith("https://")) {
+    return url;
+  }
+
+  const normalizedPath = url.startsWith("/") ? url : `/${url}`;
+  return `${API_BASE_URL}${normalizedPath}`;
+}
+
+export class ApiError extends Error {
+  status: number;
+  detail: string;
+  raw?: unknown;
+
+  constructor(status: number, detail: string, raw?: unknown) {
+    super(detail);
+    this.name = "ApiError";
+    this.status = status;
+    this.detail = detail;
+    this.raw = raw;
+  }
+}
+
+function isValidationErrorItem(item: unknown): item is ValidationError {
+  return (
+    typeof item === "object" &&
+    item !== null &&
+    "msg" in item &&
+    typeof (item as { msg: unknown }).msg === "string"
+  );
+}
+
+function extractErrorDetail(body: unknown, fallback: string): string {
+  if (typeof body === "object" && body !== null && "detail" in body) {
+    const detail = (body as { detail?: unknown }).detail;
+
+    if (typeof detail === "string" && detail.trim().length > 0) {
+      return detail;
+    }
+
+    if (Array.isArray(detail)) {
+      const validationErrors = (body as HTTPValidationError).detail ?? [];
+      const formatted = validationErrors
+        .filter(isValidationErrorItem)
+        .map((err) => {
+          const location = Array.isArray(err.loc)
+            ? err.loc.map(String).join(".")
+            : "";
+          return location ? `${location}: ${err.msg}` : err.msg;
+        })
+        .filter((msg) => msg.length > 0);
+
+      if (formatted.length > 0) {
+        return formatted.join("; ");
+      }
+    }
+  }
+
+  if (typeof body === "string" && body.trim().length > 0) {
+    return body;
+  }
+
+  return fallback;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  const url = `${API_BASE_URL}${normalizedPath}`;
+
+  let response: Response;
+  try {
+    response = await fetch(url, init);
+  } catch (error) {
+    const message =
+      error instanceof Error && error.message
+        ? error.message
+        : "Network error reaching backend";
+    throw new ApiError(0, message);
+  }
+
+  const text = await response.text();
+  let body: unknown = undefined;
+
+  if (text.length > 0) {
+    try {
+      body = JSON.parse(text) as unknown;
+    } catch {
+      body = text;
+    }
+  }
+
+  if (!response.ok) {
+    const fallback = response.statusText || `HTTP ${response.status}`;
+    const detail = extractErrorDetail(body, fallback);
+    throw new ApiError(response.status, detail, body);
+  }
+
+  return (body ?? {}) as T;
+}
+
+export async function getHealth(): Promise<Record<string, unknown>> {
+  return request<Record<string, unknown>>("/api/v1/health", {
+    method: "GET",
+  });
+}
+
+export async function submitImageReport(
+  formData: FormData,
+): Promise<ImageReportResultResponse> {
+  return request<ImageReportResultResponse>("/api/v1/reports/image", {
+    method: "POST",
+    body: formData,
+  });
+}
+
+export async function listTickets(
+  params?: TicketListParams,
+): Promise<TicketListResponse> {
+  const searchParams = new URLSearchParams();
+
+  if (params) {
+    const entries = Object.entries(params) as [
+      keyof TicketListParams,
+      TicketListParams[keyof TicketListParams],
+    ][];
+
+    for (const [key, value] of entries) {
+      if (value !== undefined && value !== null && String(value) !== "") {
+        searchParams.append(key, String(value));
+      }
+    }
+  }
+
+  const query = searchParams.toString();
+  const path = query ? `/api/v1/tickets/?${query}` : "/api/v1/tickets/";
+
+  return request<TicketListResponse>(path, {
+    method: "GET",
+  });
+}
+
+export async function getTicket(
+  ticketIdOrCode: string | number,
+): Promise<DamageTicketResponse> {
+  return request<DamageTicketResponse>(
+    `/api/v1/tickets/${encodeURIComponent(String(ticketIdOrCode))}`,
+    {
+      method: "GET",
+    },
+  );
+}
+
+export async function updateTicket(
+  ticketId: number,
+  payload: TicketUpdate,
+): Promise<DamageTicketResponse> {
+  return request<DamageTicketResponse>(`/api/v1/tickets/${ticketId}`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateTicketPriority(
+  ticketId: number,
+  payload: TicketPriorityUpdate,
+): Promise<DamageTicketResponse> {
+  return request<DamageTicketResponse>(`/api/v1/tickets/${ticketId}/priority`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteTicket(
+  ticketId: number,
+): Promise<Record<string, unknown>> {
+  return request<Record<string, unknown>>(`/api/v1/tickets/${ticketId}`, {
+    method: "DELETE",
+  });
+}
+
+export async function getAnalyticsSummary(): Promise<AnalyticsSummary> {
+  return request<AnalyticsSummary>("/api/v1/analytics/summary", {
+    method: "GET",
+  });
+}
+
+export async function seedDemoData(
+  force = false,
+): Promise<Record<string, unknown>> {
+  return request<Record<string, unknown>>(`/api/v1/demo/seed?force=${force}`, {
+    method: "POST",
+  });
+}
