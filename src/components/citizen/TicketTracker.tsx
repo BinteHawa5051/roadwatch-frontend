@@ -30,6 +30,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, getTicket, resolveMediaUrl } from "@/lib/api";
+import { getCachedTicketMedia } from "@/lib/media-cache";
 import { cn } from "@/lib/utils";
 import type { DamageTicketResponse, TicketStatus } from "@/types/api";
 
@@ -106,13 +107,23 @@ function formatTimestamp(iso: string): string {
 function MediaPreviewCard({
   title,
   url,
+  fallbackUrl,
   alt,
 }: {
   title: string;
   url: string | null;
+  fallbackUrl?: string | null;
   alt: string;
 }) {
-  const [failed, setFailed] = useState(false);
+  const [primaryFailed, setPrimaryFailed] = useState(false);
+  const [fallbackFailed, setFallbackFailed] = useState(false);
+
+  const activeSrc =
+    url && !primaryFailed
+      ? url
+      : fallbackUrl && !fallbackFailed
+        ? fallbackUrl
+        : null;
 
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
@@ -120,12 +131,18 @@ function MediaPreviewCard({
         {title}
       </div>
       <div className="relative flex aspect-video w-full items-center justify-center bg-slate-100">
-        {url && !failed ? (
+        {activeSrc ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={url}
+            src={activeSrc}
             alt={alt}
-            onError={() => setFailed(true)}
+            onError={() => {
+              if (!primaryFailed && url) {
+                setPrimaryFailed(true);
+              } else if (fallbackUrl) {
+                setFallbackFailed(true);
+              }
+            }}
             className="h-full w-full object-cover"
           />
         ) : (
@@ -199,6 +216,12 @@ export function TicketTracker({ initialQuery }: TicketTrackerProps) {
   const beforeUrl = ticket ? resolveMediaUrl(ticket.before_image_url) : null;
   const afterUrl = ticket?.after_image_url
     ? resolveMediaUrl(ticket.after_image_url)
+    : null;
+  const cachedBeforeUrl = ticket
+    ? getCachedTicketMedia(ticket.ticket_code, "before")
+    : null;
+  const cachedAfterUrl = ticket
+    ? getCachedTicketMedia(ticket.ticket_code, "after")
     : null;
 
   return (
@@ -482,20 +505,24 @@ export function TicketTracker({ initialQuery }: TicketTrackerProps) {
                 <div
                   className={cn(
                     "grid gap-4",
-                    afterUrl ? "sm:grid-cols-2" : "sm:grid-cols-1 max-w-xl",
+                    afterUrl || cachedAfterUrl
+                      ? "sm:grid-cols-2"
+                      : "sm:grid-cols-1 max-w-xl",
                   )}
                 >
                   <MediaPreviewCard
                     key={`before-${ticket.id}-${beforeUrl ?? ""}`}
                     title="Before Repair (Reported Image)"
                     url={beforeUrl}
+                    fallbackUrl={cachedBeforeUrl}
                     alt={`Reported road damage for ${ticket.ticket_code}`}
                   />
-                  {afterUrl && (
+                  {(afterUrl || cachedAfterUrl) && (
                     <MediaPreviewCard
-                      key={`after-${ticket.id}-${afterUrl}`}
+                      key={`after-${ticket.id}-${afterUrl ?? ""}`}
                       title="After Repair / Verification Image"
                       url={afterUrl}
+                      fallbackUrl={cachedAfterUrl}
                       alt={`Post-repair image for ${ticket.ticket_code}`}
                     />
                   )}

@@ -8,6 +8,7 @@ import type { DetectionItem } from "@/types/api";
 
 export interface AnnotatedImageViewerProps {
   imageUrl: string;
+  fallbackImageUrl?: string | null;
   detections?: DetectionItem[];
   alt?: string;
   className?: string;
@@ -15,6 +16,7 @@ export interface AnnotatedImageViewerProps {
 
 export function AnnotatedImageViewer({
   imageUrl,
+  fallbackImageUrl,
   detections = [],
   alt = "Road damage inspection image",
   className,
@@ -25,12 +27,25 @@ export function AnnotatedImageViewer({
     width: number;
     height: number;
   } | null>(null);
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [failedPrimaryUrl, setFailedPrimaryUrl] = useState<string | null>(null);
+  const [failedFallbackUrl, setFailedFallbackUrl] = useState<string | null>(
+    null,
+  );
   const [showBoxes, setShowBoxes] = useState(true);
 
-  const imageFailed = !imageUrl || failedUrl === imageUrl;
+  const primaryFailed = !imageUrl || failedPrimaryUrl === imageUrl;
+  const canUseFallback =
+    primaryFailed &&
+    Boolean(fallbackImageUrl) &&
+    failedFallbackUrl !== fallbackImageUrl;
+  const activeSrc = !primaryFailed
+    ? imageUrl
+    : canUseFallback
+      ? fallbackImageUrl!
+      : "";
+  const imageFailed = !activeSrc;
   const activeDims =
-    dimensions && dimensions.url === imageUrl ? dimensions : null;
+    dimensions && dimensions.url === activeSrc ? dimensions : null;
 
   useEffect(() => {
     const img = imgRef.current;
@@ -39,15 +54,15 @@ export function AnnotatedImageViewer({
       img.complete &&
       img.naturalWidth > 0 &&
       img.naturalHeight > 0 &&
-      imageUrl
+      activeSrc
     ) {
       setDimensions({
-        url: imageUrl,
+        url: activeSrc,
         width: img.naturalWidth,
         height: img.naturalHeight,
       });
     }
-  }, [imageUrl]);
+  }, [activeSrc]);
 
   const validDetections = detections.filter(
     (det) => Array.isArray(det.bbox) && det.bbox.length >= 4,
@@ -97,19 +112,25 @@ export function AnnotatedImageViewer({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               ref={imgRef}
-              src={imageUrl}
+              src={activeSrc}
               alt={alt}
               onLoad={(event) => {
                 const target = event.currentTarget;
                 if (target.naturalWidth > 0 && target.naturalHeight > 0) {
                   setDimensions({
-                    url: imageUrl,
+                    url: activeSrc,
                     width: target.naturalWidth,
                     height: target.naturalHeight,
                   });
                 }
               }}
-              onError={() => setFailedUrl(imageUrl)}
+              onError={() => {
+                if (!primaryFailed) {
+                  setFailedPrimaryUrl(imageUrl);
+                } else if (fallbackImageUrl) {
+                  setFailedFallbackUrl(fallbackImageUrl);
+                }
+              }}
               className="block h-auto w-full"
             />
 

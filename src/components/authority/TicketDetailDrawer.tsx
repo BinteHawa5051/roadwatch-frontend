@@ -73,6 +73,10 @@ import {
   updateTicket,
   updateTicketPriority,
 } from "@/lib/api";
+import {
+  cacheTicketMedia,
+  getCachedTicketMedia,
+} from "@/lib/media-cache";
 import type {
   DamageTicketResponse,
   NearbyBundleResponse,
@@ -159,13 +163,28 @@ function getErrorMessage(err: unknown, fallback: string): string {
 
 function AfterRepairImagePreview({
   url,
+  fallbackUrl,
   alt,
 }: {
   url: string | null;
+  fallbackUrl?: string | null;
   alt: string;
 }) {
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const failed = !url || failedUrl === url;
+  const [failedPrimaryUrl, setFailedPrimaryUrl] = useState<string | null>(null);
+  const [failedFallbackUrl, setFailedFallbackUrl] = useState<string | null>(
+    null,
+  );
+
+  const primaryFailed = !url || failedPrimaryUrl === url;
+  const canUseFallback =
+    primaryFailed &&
+    Boolean(fallbackUrl) &&
+    failedFallbackUrl !== fallbackUrl;
+  const activeSrc = !primaryFailed
+    ? url
+    : canUseFallback
+      ? fallbackUrl!
+      : null;
 
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
@@ -173,12 +192,18 @@ function AfterRepairImagePreview({
         After-Repair Image
       </div>
       <div className="relative flex aspect-video w-full items-center justify-center bg-slate-100">
-        {!failed && url ? (
+        {activeSrc ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={url}
+            src={activeSrc}
             alt={alt}
-            onError={() => setFailedUrl(url)}
+            onError={() => {
+              if (!primaryFailed && url) {
+                setFailedPrimaryUrl(url);
+              } else if (fallbackUrl) {
+                setFailedFallbackUrl(fallbackUrl);
+              }
+            }}
             className="h-full w-full object-cover"
           />
         ) : (
@@ -433,6 +458,7 @@ export function TicketDetailDrawer({
 
     try {
       const result = await resolveTicketWithProof(activeTicket.id, afterFile);
+      await cacheTicketMedia(activeTicket.ticket_code, "after", afterFile);
       setProofResult(result);
 
       // Re-fetch full ticket and notify parent dashboard so KPIs/map/table stay in sync
@@ -491,6 +517,12 @@ export function TicketDetailDrawer({
     : "";
   const afterUrl = activeTicket?.after_image_url
     ? resolveMediaUrl(activeTicket.after_image_url)
+    : null;
+  const cachedBeforeUrl = activeTicket
+    ? getCachedTicketMedia(activeTicket.ticket_code, "before")
+    : null;
+  const cachedAfterUrl = activeTicket
+    ? getCachedTicketMedia(activeTicket.ticket_code, "after")
     : null;
 
   return (
@@ -565,13 +597,15 @@ export function TicketDetailDrawer({
 
                   <AnnotatedImageViewer
                     imageUrl={beforeUrl}
+                    fallbackImageUrl={cachedBeforeUrl}
                     detections={activeTicket.detections_json}
                     alt={`AI annotated inspection image for ${activeTicket.ticket_code}`}
                   />
 
-                  {afterUrl && (
+                  {(afterUrl || cachedAfterUrl) && (
                     <AfterRepairImagePreview
                       url={afterUrl}
+                      fallbackUrl={cachedAfterUrl}
                       alt={`After-repair image for ${activeTicket.ticket_code}`}
                     />
                   )}

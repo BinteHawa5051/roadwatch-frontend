@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, submitImageReport } from "@/lib/api";
+import { cacheTicketMedia } from "@/lib/media-cache";
 import { cn } from "@/lib/utils";
 import type { ImageReportResultResponse, RoadTier } from "@/types/api";
 
@@ -390,6 +391,9 @@ export function ImageReportForm({
 
     try {
       const result = await submitImageReport(formData);
+      if (result.ticket?.ticket_code) {
+        void cacheTicketMedia(result.ticket.ticket_code, "before", selectedFile);
+      }
       setSubmitResult(result);
       onSuccess?.(result, previewUrl);
     } catch (err) {
