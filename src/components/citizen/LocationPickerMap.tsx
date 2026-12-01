@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import {
   MapContainer,
@@ -9,6 +9,8 @@ import {
   useMap,
   useMapEvents,
 } from "react-leaflet";
+
+let locationMapInstanceSeq = 0;
 
 export const DEFAULT_CENTER = {
   latitude: 33.6007,
@@ -51,8 +53,18 @@ function MapClickHandler({
 }: {
   onChange: (lat: number, lng: number) => void;
 }) {
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
   useMapEvents({
     click(event) {
+      if (!isMountedRef.current) return;
       const nextLat = Number(event.latlng.lat.toFixed(6));
       const nextLng = Number(event.latlng.lng.toFixed(6));
       onChange(nextLat, nextLng);
@@ -71,19 +83,39 @@ function MapViewUpdater({
   const map = useMap();
 
   useEffect(() => {
+    let cancelled = false;
+
     if (!isValidCoordinate(latitude, longitude)) {
       return;
     }
 
-    const currentCenter = map.getCenter();
-    const latDiff = Math.abs(currentCenter.lat - latitude);
-    const lngDiff = Math.abs(currentCenter.lng - longitude);
+    try {
+      const container = map.getContainer();
+      if (cancelled || !container || !container.isConnected) {
+        return;
+      }
 
-    if (latDiff > 0.00001 || lngDiff > 0.00001) {
-      map.flyTo([latitude, longitude], map.getZoom(), {
-        duration: 0.45,
-      });
+      const currentCenter = map.getCenter();
+      const latDiff = Math.abs(currentCenter.lat - latitude);
+      const lngDiff = Math.abs(currentCenter.lng - longitude);
+
+      if (latDiff > 0.00001 || lngDiff > 0.00001) {
+        map.flyTo([latitude, longitude], map.getZoom(), {
+          duration: 0.45,
+        });
+      }
+    } catch {
+      // Ignore transient Leaflet errors if map is unmounting during fast route transitions
     }
+
+    return () => {
+      cancelled = true;
+      try {
+        map.stop();
+      } catch {
+        // Map already disposed
+      }
+    };
   }, [latitude, longitude, map]);
 
   return null;
@@ -94,6 +126,10 @@ export function LocationPickerMap({
   longitude,
   onChange,
 }: LocationPickerMapProps) {
+  const [mapKey] = useState(
+    () => `location-picker-map-${++locationMapInstanceSeq}`,
+  );
+
   const safeLat = isValidCoordinate(latitude, longitude)
     ? latitude
     : DEFAULT_CENTER.latitude;
@@ -104,6 +140,7 @@ export function LocationPickerMap({
   return (
     <div className="relative z-0 overflow-hidden rounded-xl border border-slate-200">
       <MapContainer
+        key={mapKey}
         center={[safeLat, safeLng]}
         zoom={DEFAULT_CENTER.zoom}
         scrollWheelZoom

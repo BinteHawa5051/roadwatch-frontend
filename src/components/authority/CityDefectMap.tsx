@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   CircleMarker,
   MapContainer,
@@ -10,6 +10,8 @@ import {
 } from "react-leaflet";
 import { MapPin } from "lucide-react";
 import type { DamageTicketResponse } from "@/types/api";
+
+let cityMapInstanceSeq = 0;
 
 export interface CityDefectMapProps {
   tickets: DamageTicketResponse[];
@@ -59,22 +61,54 @@ function MapFocusSelected({
   const map = useMap();
 
   useEffect(() => {
+    let cancelled = false;
+
     const timer = setTimeout(() => {
-      map.invalidateSize();
+      if (cancelled) return;
+      try {
+        const container = map.getContainer();
+        if (container && container.isConnected) {
+          map.invalidateSize();
+        }
+      } catch {
+        // Ignore if map was disposed during rapid route navigation
+      }
     }, 150);
-    return () => clearTimeout(timer);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [map]);
 
   useEffect(() => {
+    let cancelled = false;
+
     if (!selectedTicketId) return;
     const target = tickets.find((t) => t.id === selectedTicketId);
     if (!target || !isValidLatLng(target.latitude, target.longitude)) return;
 
-    map.flyTo(
-      [target.latitude, target.longitude],
-      Math.max(map.getZoom(), 13),
-      { duration: 0.45 },
-    );
+    try {
+      const container = map.getContainer();
+      if (cancelled || !container || !container.isConnected) return;
+
+      map.flyTo(
+        [target.latitude, target.longitude],
+        Math.max(map.getZoom(), 13),
+        { duration: 0.45 },
+      );
+    } catch {
+      // Ignore transient Leaflet errors if map is unmounting
+    }
+
+    return () => {
+      cancelled = true;
+      try {
+        map.stop();
+      } catch {
+        // Map already disposed
+      }
+    };
   }, [selectedTicketId, tickets, map]);
 
   return null;
@@ -85,6 +119,8 @@ export function CityDefectMap({
   selectedTicketId,
   onSelectTicket,
 }: CityDefectMapProps) {
+  const [mapKey] = useState(() => `city-defect-map-${++cityMapInstanceSeq}`);
+
   const validTickets = tickets.filter((ticket) =>
     isValidLatLng(ticket.latitude, ticket.longitude),
   );
@@ -105,6 +141,7 @@ export function CityDefectMap({
 
       <div className="relative z-0 min-h-[380px] flex-1 lg:min-h-[520px]">
         <MapContainer
+          key={mapKey}
           center={DEFAULT_CENTER}
           zoom={DEFAULT_ZOOM}
           scrollWheelZoom

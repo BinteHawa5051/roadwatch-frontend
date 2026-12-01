@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   AlertCircle,
@@ -110,6 +110,16 @@ export default function AuthorityDashboardPage() {
   const [selectedTicket, setSelectedTicket] =
     useState<DamageTicketResponse | null>(null);
 
+  // Track component mount status to prevent state updates after rapid route switches
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
   // Debounce search text
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -123,13 +133,17 @@ export default function AuthorityDashboardPage() {
     setAnalyticsError(null);
     try {
       const data = await getAnalyticsSummary();
+      if (!isMountedRef.current) return;
       setSummary(data);
     } catch (err) {
+      if (!isMountedRef.current) return;
       setAnalyticsError(
         getErrorMessage(err, "Failed to fetch analytics summary."),
       );
     } finally {
-      setAnalyticsLoading(false);
+      if (isMountedRef.current) {
+        setAnalyticsLoading(false);
+      }
     }
   }, []);
 
@@ -142,11 +156,15 @@ export default function AuthorityDashboardPage() {
         sort_by: "priority_score",
         sort_order: "desc",
       });
+      if (!isMountedRef.current) return;
       setMapTickets(data.items);
     } catch (err) {
+      if (!isMountedRef.current) return;
       setMapError(getErrorMessage(err, "Failed to load GIS map tickets."));
     } finally {
-      setMapLoading(false);
+      if (isMountedRef.current) {
+        setMapLoading(false);
+      }
     }
   }, []);
 
@@ -168,13 +186,17 @@ export default function AuthorityDashboardPage() {
 
     try {
       const data = await listTickets(params);
+      if (!isMountedRef.current) return;
       setTableData(data);
     } catch (err) {
+      if (!isMountedRef.current) return;
       setTableError(
         getErrorMessage(err, "Failed to load prioritized repair queue."),
       );
     } finally {
-      setTableLoading(false);
+      if (isMountedRef.current) {
+        setTableLoading(false);
+      }
     }
   }, [
     debouncedSearch,
