@@ -14,7 +14,8 @@ import type {
 } from "@/types/api";
 
 export const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_BASE_URL || "https://backend-cep-os.vercel.app"
+  process.env.NEXT_PUBLIC_API_BASE_URL?.trim() ||
+  "https://backend-cep-os.vercel.app"
 ).replace(/\/+$/, "");
 
 export function resolveMediaUrl(
@@ -55,12 +56,25 @@ function isValidationErrorItem(item: unknown): item is ValidationError {
   );
 }
 
-function extractErrorDetail(body: unknown, fallback: string): string {
+function isHtmlPayload(body: string, contentType: string): boolean {
+  const lowerContentType = contentType.toLowerCase();
+  if (lowerContentType.includes("text/html")) {
+    return true;
+  }
+  const trimmed = body.trim().toLowerCase();
+  return trimmed.startsWith("<!doctype") || trimmed.startsWith("<html");
+}
+
+function extractErrorDetail(
+  body: unknown,
+  fallback: string,
+  contentType: string,
+): string {
   if (typeof body === "object" && body !== null && "detail" in body) {
     const detail = (body as { detail?: unknown }).detail;
 
     if (typeof detail === "string" && detail.trim().length > 0) {
-      return detail;
+      return isHtmlPayload(detail, contentType) ? fallback : detail;
     }
 
     if (Array.isArray(detail)) {
@@ -82,7 +96,7 @@ function extractErrorDetail(body: unknown, fallback: string): string {
   }
 
   if (typeof body === "string" && body.trim().length > 0) {
-    return body;
+    return isHtmlPayload(body, contentType) ? fallback : body;
   }
 
   return fallback;
@@ -103,6 +117,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(0, message);
   }
 
+  const contentType = response.headers.get("content-type") ?? "";
   const text = await response.text();
   let body: unknown = undefined;
 
@@ -115,8 +130,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   if (!response.ok) {
-    const fallback = response.statusText || `HTTP ${response.status}`;
-    const detail = extractErrorDetail(body, fallback);
+    const fallback = `HTTP ${response.status} ${response.statusText || "Request failed"}`.trim();
+    const detail = extractErrorDetail(body, fallback, contentType);
     throw new ApiError(response.status, detail, body);
   }
 
