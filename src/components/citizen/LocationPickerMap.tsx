@@ -180,9 +180,14 @@ export function LocationPickerMap({
   longitude,
   onChange,
 }: LocationPickerMapProps) {
-  const [mapKey] = useState(
-    () => `location-picker-map-${++locationMapInstanceSeq}`,
-  );
+  const [mountId, setMountId] = useState<number | null>(null);
+
+  useEffect(() => {
+    setMountId(++locationMapInstanceSeq);
+    return () => {
+      setMountId(null);
+    };
+  }, []);
 
   const safeLat = isValidCoordinate(latitude, longitude)
     ? latitude
@@ -193,21 +198,25 @@ export function LocationPickerMap({
 
   return (
     <div className="relative z-0 overflow-hidden rounded-xl border border-slate-200">
-      <MapContainer
-        key={mapKey}
-        center={[safeLat, safeLng]}
-        zoom={DEFAULT_CENTER.zoom}
-        scrollWheelZoom
-        className="h-64 w-full sm:h-72"
-      >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-        <MapClickHandler onChange={onChange} />
-        <MapViewUpdater latitude={safeLat} longitude={safeLng} />
-        <Marker position={[safeLat, safeLng]} icon={defaultMarkerIcon} />
-      </MapContainer>
+      {mountId === null ? (
+        <div className="h-64 w-full bg-slate-100 sm:h-72" />
+      ) : (
+        <MapContainer
+          key={`location-picker-map-${mountId}`}
+          center={[safeLat, safeLng]}
+          zoom={DEFAULT_CENTER.zoom}
+          scrollWheelZoom
+          className="h-64 w-full sm:h-72"
+        >
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
+          <MapClickHandler onChange={onChange} />
+          <MapViewUpdater latitude={safeLat} longitude={safeLng} />
+          <Marker position={[safeLat, safeLng]} icon={defaultMarkerIcon} />
+        </MapContainer>
+      )}
     </div>
   );
 }

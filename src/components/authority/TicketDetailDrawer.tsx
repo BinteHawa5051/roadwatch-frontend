@@ -260,9 +260,11 @@ export function TicketDetailDrawer({
     };
   }, [localAfterPreviewUrl]);
 
-  // Fetch full ticket details on open or ticket switch
+  const ticketId = ticket?.id ?? null;
+
+  // Fetch full ticket details on open or when switching to a different ticket ID
   useEffect(() => {
-    if (!ticket) {
+    if (ticketId === null) {
       setDetailTicket(null);
       setSaveSuccess(null);
       setSaveError(null);
@@ -292,9 +294,9 @@ export function TicketDetailDrawer({
       proofInputRef.current.value = "";
     }
 
-    async function fetchFullTicket(ticketId: number) {
+    async function fetchFullTicket(id: number) {
       try {
-        const full = await getTicket(ticketId);
+        const full = await getTicket(id);
         if (!cancelled) {
           setDetailTicket(full);
         }
@@ -307,12 +309,12 @@ export function TicketDetailDrawer({
       }
     }
 
-    void fetchFullTicket(ticket.id);
+    void fetchFullTicket(ticketId);
 
     return () => {
       cancelled = true;
     };
-  }, [ticket]);
+  }, [ticketId]);
 
   // Sync operational form fields whenever activeTicket changes
   useEffect(() => {
