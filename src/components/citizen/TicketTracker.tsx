@@ -13,6 +13,7 @@ import {
   Users,
   Wrench,
 } from "lucide-react";
+import { AnnotatedImageViewer } from "@/components/shared/AnnotatedImageViewer";
 import {
   PriorityBadge,
   SeverityBadge,
@@ -510,13 +511,18 @@ export function TicketTracker({ initialQuery }: TicketTrackerProps) {
                       : "sm:grid-cols-1 max-w-xl",
                   )}
                 >
-                  <MediaPreviewCard
-                    key={`before-${ticket.id}-${beforeUrl ?? ""}`}
-                    title="Before Repair (Reported Image)"
-                    url={beforeUrl}
-                    fallbackUrl={cachedBeforeUrl}
-                    alt={`Reported road damage for ${ticket.ticket_code}`}
-                  />
+                  <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <div className="text-xs font-medium text-slate-700">
+                      Before Repair (Reported Image)
+                    </div>
+                    <AnnotatedImageViewer
+                      key={`before-${ticket.id}-${beforeUrl ?? ""}`}
+                      imageUrl={beforeUrl || ""}
+                      fallbackUrl={cachedBeforeUrl}
+                      detections={ticket.detections_json}
+                      alt={`Reported road damage for ${ticket.ticket_code}`}
+                    />
+                  </div>
                   {(afterUrl || cachedAfterUrl) && (
                     <MediaPreviewCard
                       key={`after-${ticket.id}-${afterUrl ?? ""}`}

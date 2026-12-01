@@ -2,11 +2,35 @@
 
 export type TicketMediaKind = "before" | "after";
 
+const STORAGE_PREFIX = "rw_media_";
+const INDEX_KEY = "rw_media_lru_index";
+const MAX_CACHED_IMAGES = 10;
 const MAX_WIDTH = 960;
 const JPEG_QUALITY = 0.82;
 
 function getStorageKey(ticketCode: string, kind: TicketMediaKind): string {
-  return `rw_media_${ticketCode}_${kind}`;
+  return `${STORAGE_PREFIX}${ticketCode}_${kind}`;
+}
+
+function readLruIndex(): string[] {
+  try {
+    const raw = window.localStorage.getItem(INDEX_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLruIndex(keys: string[]): void {
+  try {
+    window.localStorage.setItem(INDEX_KEY, JSON.stringify(keys));
+  } catch {
+    // Ignore storage write failures
+  }
 }
 
 function compressFileToJpegDataUrl(file: File): Promise<string | null> {
@@ -81,9 +105,47 @@ export async function cacheTicketMedia(
     if (!dataUrl) {
       return;
     }
-    window.sessionStorage.setItem(getStorageKey(ticketCode, kind), dataUrl);
+
+    const key = getStorageKey(ticketCode, kind);
+    const lru = readLruIndex().filter((existing) => existing !== key);
+
+    // Enforce LRU cap of MAX_CACHED_IMAGES (10)
+    while (lru.length >= MAX_CACHED_IMAGES) {
+      const oldest = lru.shift();
+      if (oldest) {
+        try {
+          window.localStorage.removeItem(oldest);
+        } catch {
+          // Ignore removal errors
+        }
+      }
+    }
+
+    // Attempt write, evicting oldest entries if storage quota is tight
+    let stored = false;
+    while (!stored) {
+      try {
+        window.localStorage.setItem(key, dataUrl);
+        stored = true;
+      } catch {
+        const oldest = lru.shift();
+        if (!oldest) {
+          break;
+        }
+        try {
+          window.localStorage.removeItem(oldest);
+        } catch {
+          break;
+        }
+      }
+    }
+
+    if (stored) {
+      lru.push(key);
+      writeLruIndex(lru);
+    }
   } catch {
-    // Ignore sessionStorage quota or privacy-mode errors gracefully
+    // Ignore localStorage quota or privacy-mode errors gracefully
   }
 }
 
@@ -95,9 +157,20 @@ export function getCachedTicketMedia(
     return null;
   }
 
+  const key = getStorageKey(ticketCode, kind);
+
   try {
-    return window.sessionStorage.getItem(getStorageKey(ticketCode, kind));
+    const dataUrl = window.localStorage.getItem(key);
+    if (dataUrl) {
+      // Refresh LRU order on read
+      const lru = readLruIndex().filter((existing) => existing !== key);
+      lru.push(key);
+      writeLruIndex(lru);
+      return dataUrl;
+    }
   } catch {
-    return null;
+    // Ignore localStorage access errors
   }
+
+  return null;
 }

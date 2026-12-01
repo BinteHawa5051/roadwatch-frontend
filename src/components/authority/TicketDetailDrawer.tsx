@@ -597,7 +597,7 @@ export function TicketDetailDrawer({
 
                   <AnnotatedImageViewer
                     imageUrl={beforeUrl}
-                    fallbackImageUrl={cachedBeforeUrl}
+                    fallbackUrl={cachedBeforeUrl}
                     detections={activeTicket.detections_json}
                     alt={`AI annotated inspection image for ${activeTicket.ticket_code}`}
                   />
