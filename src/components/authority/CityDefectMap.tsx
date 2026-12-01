@@ -61,23 +61,59 @@ function MapFocusSelected({
   const map = useMap();
 
   useEffect(() => {
-    let cancelled = false;
+    let active = true;
+    let rafId: number | null = null;
+    let observer: ResizeObserver | null = null;
 
-    const timer = setTimeout(() => {
-      if (cancelled) return;
+    const safeInvalidate = () => {
+      if (!active) return;
       try {
         const container = map.getContainer();
         if (container && container.isConnected) {
-          map.invalidateSize();
+          map.invalidateSize({ animate: false });
         }
       } catch {
         // Ignore if map was disposed during rapid route navigation
       }
-    }, 150);
+    };
+
+    const scheduleInvalidate = () => {
+      if (!active) return;
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+      }
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        safeInvalidate();
+      });
+    };
+
+    const timer = setTimeout(safeInvalidate, 150);
+
+    try {
+      const container = map.getContainer();
+      if (container && typeof ResizeObserver !== "undefined") {
+        observer = new ResizeObserver(() => {
+          scheduleInvalidate();
+        });
+        observer.observe(container);
+      }
+    } catch {
+      // Ignore ResizeObserver setup failure if container is unavailable
+    }
+
+    window.addEventListener("resize", scheduleInvalidate);
 
     return () => {
-      cancelled = true;
+      active = false;
       clearTimeout(timer);
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+      }
+      if (observer) {
+        observer.disconnect();
+      }
+      window.removeEventListener("resize", scheduleInvalidate);
     };
   }, [map]);
 

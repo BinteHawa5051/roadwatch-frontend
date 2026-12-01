@@ -83,6 +83,60 @@ function MapViewUpdater({
   const map = useMap();
 
   useEffect(() => {
+    let active = true;
+    let rafId: number | null = null;
+    let observer: ResizeObserver | null = null;
+
+    const safeInvalidate = () => {
+      if (!active) return;
+      try {
+        const container = map.getContainer();
+        if (container && container.isConnected) {
+          map.invalidateSize({ animate: false });
+        }
+      } catch {
+        // Ignore if map was disposed during rapid route navigation
+      }
+    };
+
+    const scheduleInvalidate = () => {
+      if (!active) return;
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+      }
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        safeInvalidate();
+      });
+    };
+
+    try {
+      const container = map.getContainer();
+      if (container && typeof ResizeObserver !== "undefined") {
+        observer = new ResizeObserver(() => {
+          scheduleInvalidate();
+        });
+        observer.observe(container);
+      }
+    } catch {
+      // Ignore if container is unavailable
+    }
+
+    window.addEventListener("resize", scheduleInvalidate);
+
+    return () => {
+      active = false;
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+      }
+      if (observer) {
+        observer.disconnect();
+      }
+      window.removeEventListener("resize", scheduleInvalidate);
+    };
+  }, [map]);
+
+  useEffect(() => {
     let cancelled = false;
 
     if (!isValidCoordinate(latitude, longitude)) {
