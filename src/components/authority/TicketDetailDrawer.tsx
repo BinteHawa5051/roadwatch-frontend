@@ -1,19 +1,33 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import {
   AlertCircle,
+  AlertTriangle,
   CalendarClock,
   Camera,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Eye,
   ImageOff,
   Loader2,
   MapPin,
+  Radar,
   Save,
   ShieldAlert,
+  ShieldCheck,
   Trash2,
+  Upload,
   User,
   Users,
+  X,
   Zap,
 } from "lucide-react";
 import { AnnotatedImageViewer } from "@/components/shared/AnnotatedImageViewer";
@@ -52,13 +66,17 @@ import {
 import {
   ApiError,
   deleteTicket,
+  getNearbyBundle,
   getTicket,
   resolveMediaUrl,
+  resolveTicketWithProof,
   updateTicket,
   updateTicketPriority,
 } from "@/lib/api";
 import type {
   DamageTicketResponse,
+  NearbyBundleResponse,
+  ProofOfRepairVerificationResponse,
   RepairPriority,
   TicketStatus,
   TicketUpdate,
@@ -69,6 +87,7 @@ export interface TicketDetailDrawerProps {
   onClose: () => void;
   onTicketUpdated: (updated: DamageTicketResponse) => void;
   onTicketDeleted: (deletedId: number) => void;
+  onSelectTicket?: (ticket: DamageTicketResponse) => void;
 }
 
 const STATUS_LABELS: Record<TicketStatus, string> = {
@@ -84,6 +103,13 @@ const PRIORITY_LABELS: Record<RepairPriority, string> = {
   HIGH: "HIGH",
   CRITICAL: "CRITICAL",
 };
+
+const RADIUS_OPTIONS = [
+  { value: "500", label: "500m" },
+  { value: "1000", label: "1000m" },
+  { value: "2500", label: "2500m" },
+  { value: "5000", label: "5000m" },
+] as const;
 
 function normalizeStatus(value: string): TicketStatus {
   const upper = value.toUpperCase();
@@ -158,7 +184,9 @@ function AfterRepairImagePreview({
         ) : (
           <div className="flex flex-col items-center gap-1.5 px-4 text-center text-slate-500">
             <ImageOff className="size-5 text-slate-400" />
-            <span className="text-xs font-medium">After-repair image unavailable</span>
+            <span className="text-xs font-medium">
+              After-repair image unavailable
+            </span>
             <span className="text-[11px] text-slate-400">
               Media file could not be loaded from storage.
             </span>
@@ -174,7 +202,10 @@ export function TicketDetailDrawer({
   onClose,
   onTicketUpdated,
   onTicketDeleted,
+  onSelectTicket,
 }: TicketDetailDrawerProps) {
+  const proofInputRef = useRef<HTMLInputElement | null>(null);
+
   const [detailTicket, setDetailTicket] =
     useState<DamageTicketResponse | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
@@ -196,12 +227,40 @@ export function TicketDetailDrawer({
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
+  // Section A: AI Proof-of-Repair Verification state
+  const [proofExpanded, setProofExpanded] = useState(true);
+  const [afterFile, setAfterFile] = useState<File | null>(null);
+  const [localAfterPreviewUrl, setLocalAfterPreviewUrl] = useState<
+    string | null
+  >(null);
+  const [verifyingProof, setVerifyingProof] = useState(false);
+  const [proofError, setProofError] = useState<string | null>(null);
+  const [proofResult, setProofResult] =
+    useState<ProofOfRepairVerificationResponse | null>(null);
+
+  // Section B: Corridor Work-Order Bundling state
+  const [bundleExpanded, setBundleExpanded] = useState(true);
+  const [bundleRadius, setBundleRadius] = useState<string>("1000");
+  const [scanningBundle, setScanningBundle] = useState(false);
+  const [bundleError, setBundleError] = useState<string | null>(null);
+  const [bundleResult, setBundleResult] =
+    useState<NearbyBundleResponse | null>(null);
+
   const activeTicket =
     detailTicket && ticket && detailTicket.id === ticket.id
       ? detailTicket
       : ticket;
 
-  // Fetch full ticket details on open so detections_json and reports[] are loaded
+  // Revoke local preview URL on cleanup/change
+  useEffect(() => {
+    return () => {
+      if (localAfterPreviewUrl) {
+        URL.revokeObjectURL(localAfterPreviewUrl);
+      }
+    };
+  }, [localAfterPreviewUrl]);
+
+  // Fetch full ticket details on open or ticket switch
   useEffect(() => {
     if (!ticket) {
       setDetailTicket(null);
@@ -209,6 +268,12 @@ export function TicketDetailDrawer({
       setSaveError(null);
       setDeleteError(null);
       setDeleteDialogOpen(false);
+      setAfterFile(null);
+      setLocalAfterPreviewUrl(null);
+      setProofError(null);
+      setProofResult(null);
+      setBundleError(null);
+      setBundleResult(null);
       return;
     }
 
@@ -217,6 +282,15 @@ export function TicketDetailDrawer({
     setSaveSuccess(null);
     setSaveError(null);
     setDeleteError(null);
+    setAfterFile(null);
+    setLocalAfterPreviewUrl(null);
+    setProofError(null);
+    setProofResult(null);
+    setBundleError(null);
+    setBundleResult(null);
+    if (proofInputRef.current) {
+      proofInputRef.current.value = "";
+    }
 
     async function fetchFullTicket(ticketId: number) {
       try {
@@ -314,6 +388,80 @@ export function TicketDetailDrawer({
       setSaveError(getErrorMessage(err, "Failed to apply priority override."));
     } finally {
       setApplyingPriority(false);
+    }
+  }
+
+  function handleProofFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    setProofError(null);
+    setProofResult(null);
+
+    if (localAfterPreviewUrl) {
+      URL.revokeObjectURL(localAfterPreviewUrl);
+    }
+
+    if (!file) {
+      setAfterFile(null);
+      setLocalAfterPreviewUrl(null);
+      return;
+    }
+
+    setAfterFile(file);
+    setLocalAfterPreviewUrl(URL.createObjectURL(file));
+  }
+
+  function handleClearProofFile() {
+    if (proofInputRef.current) {
+      proofInputRef.current.value = "";
+    }
+    if (localAfterPreviewUrl) {
+      URL.revokeObjectURL(localAfterPreviewUrl);
+    }
+    setAfterFile(null);
+    setLocalAfterPreviewUrl(null);
+    setProofError(null);
+  }
+
+  async function handleVerifyRepair() {
+    if (!activeTicket || !afterFile) return;
+
+    setVerifyingProof(true);
+    setProofError(null);
+    setProofResult(null);
+
+    try {
+      const result = await resolveTicketWithProof(activeTicket.id, afterFile);
+      setProofResult(result);
+
+      // Re-fetch full ticket and notify parent dashboard so KPIs/map/table stay in sync
+      const refreshed = await getTicket(activeTicket.id);
+      setDetailTicket(refreshed);
+      onTicketUpdated(refreshed);
+    } catch (err) {
+      setProofError(
+        getErrorMessage(err, "Failed to verify repair proof image."),
+      );
+    } finally {
+      setVerifyingProof(false);
+    }
+  }
+
+  async function handleScanCorridor() {
+    if (!activeTicket) return;
+
+    setScanningBundle(true);
+    setBundleError(null);
+
+    try {
+      const radiusMeters = Number(bundleRadius) || 1000;
+      const result = await getNearbyBundle(activeTicket.id, radiusMeters);
+      setBundleResult(result);
+    } catch (err) {
+      setBundleError(
+        getErrorMessage(err, "Failed to scan corridor for nearby tickets."),
+      );
+    } finally {
+      setScanningBundle(false);
     }
   }
 
@@ -680,6 +828,374 @@ export function TicketDetailDrawer({
                       </Button>
                     </div>
                   </form>
+                </section>
+
+                {/* Section A — AI Proof-of-Repair Verification */}
+                <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="size-4 text-emerald-700" />
+                      <h3 className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
+                        AI Proof-of-Repair Verification
+                      </h3>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      onClick={() => setProofExpanded((prev) => !prev)}
+                      aria-label="Toggle proof-of-repair section"
+                    >
+                      {proofExpanded ? (
+                        <ChevronUp className="size-4 text-slate-500" />
+                      ) : (
+                        <ChevronDown className="size-4 text-slate-500" />
+                      )}
+                    </Button>
+                  </div>
+
+                  {proofExpanded && (
+                    <div className="space-y-3.5 pt-1">
+                      <p className="text-xs text-slate-600">
+                        Upload an after-repair photo to run automated YOLO
+                        verification before closing the ticket.
+                      </p>
+
+                      <input
+                        ref={proofInputRef}
+                        id="after-repair-photo-input"
+                        type="file"
+                        accept="image/*"
+                        onChange={handleProofFileChange}
+                        className="sr-only"
+                      />
+
+                      {!afterFile || !localAfterPreviewUrl ? (
+                        <div className="space-y-1.5">
+                          <Label htmlFor="after-repair-photo-input">
+                            After-Repair Photo
+                          </Label>
+                          <button
+                            type="button"
+                            onClick={() => proofInputRef.current?.click()}
+                            className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-4 py-6 text-xs font-medium text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50"
+                          >
+                            <Upload className="size-4 text-slate-500" />
+                            <span>Select After-Repair Photo</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={localAfterPreviewUrl}
+                              alt="Selected after-repair photo preview"
+                              className="aspect-video w-full object-cover"
+                            />
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="icon-xs"
+                              onClick={handleClearProofFile}
+                              aria-label="Clear after-repair photo"
+                              className="absolute top-2 right-2 bg-white/90 text-slate-800 shadow-xs hover:bg-white"
+                            >
+                              <X className="size-3.5" />
+                            </Button>
+                          </div>
+                          <div className="flex items-center justify-between text-xs text-slate-600">
+                            <span className="truncate font-medium text-slate-800">
+                              {afterFile.name}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => proofInputRef.current?.click()}
+                              className="font-medium text-slate-700 hover:underline"
+                            >
+                              Change
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {proofError && (
+                        <Alert
+                          variant="destructive"
+                          className="border-red-200 bg-red-50 text-red-900"
+                        >
+                          <AlertCircle className="size-4" />
+                          <AlertTitle>Verification failed</AlertTitle>
+                          <AlertDescription className="text-red-800">
+                            {proofError}
+                          </AlertDescription>
+                        </Alert>
+                      )}
+
+                      <Button
+                        type="button"
+                        disabled={!afterFile || verifyingProof}
+                        onClick={() => void handleVerifyRepair()}
+                        className="h-9 w-full gap-1.5 sm:w-auto"
+                      >
+                        {verifyingProof ? (
+                          <>
+                            <Loader2 className="size-3.5 animate-spin" />
+                            <span>Running AI Repair Verification...</span>
+                          </>
+                        ) : (
+                          <>
+                            <ShieldCheck className="size-3.5" />
+                            <span>Verify Repair &amp; Resolve Ticket</span>
+                          </>
+                        )}
+                      </Button>
+
+                      {/* Proof-of-Repair Result Card */}
+                      {proofResult && (
+                        <div
+                          className={
+                            proofResult.resolved
+                              ? "space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5"
+                              : "space-y-3 rounded-xl border border-purple-200 bg-amber-50/60 p-3.5"
+                          }
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              {proofResult.resolved ? (
+                                <CheckCircle2 className="size-4 text-emerald-700" />
+                              ) : (
+                                <AlertTriangle className="size-4 text-amber-700" />
+                              )}
+                              <span className="text-xs font-semibold text-slate-900">
+                                {proofResult.resolved
+                                  ? "Repair Verified & Resolved"
+                                  : "Residual Damage Flagged — Needs Review"}
+                              </span>
+                            </div>
+                            <StatusBadge status={proofResult.status} />
+                          </div>
+
+                          <p className="text-xs text-slate-800">
+                            {proofResult.message}
+                          </p>
+
+                          {!proofResult.resolved && proofResult.warning && (
+                            <p className="rounded-lg border border-amber-200 bg-amber-100/70 px-2.5 py-2 text-xs text-amber-950">
+                              {proofResult.warning}
+                            </p>
+                          )}
+
+                          {!proofResult.resolved &&
+                            proofResult.residual_critical_detections.length >
+                              0 && (
+                              <div className="space-y-2 pt-1">
+                                <p className="text-[11px] font-semibold tracking-wider text-purple-900 uppercase">
+                                  Residual Critical Detections (
+                                  {
+                                    proofResult.residual_critical_detections
+                                      .length
+                                  }
+                                  )
+                                </p>
+                                <AnnotatedImageViewer
+                                  imageUrl={
+                                    localAfterPreviewUrl ||
+                                    resolveMediaUrl(
+                                      proofResult.after_image_url,
+                                    ) ||
+                                    ""
+                                  }
+                                  detections={
+                                    proofResult.residual_critical_detections
+                                  }
+                                  alt={`Residual damage detected on ${proofResult.ticket_code}`}
+                                />
+                              </div>
+                            )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </section>
+
+                {/* Section B — Corridor Work-Order Bundling */}
+                <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Radar className="size-4 text-slate-700" />
+                      <h3 className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
+                        Corridor Work-Order Bundling
+                      </h3>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      onClick={() => setBundleExpanded((prev) => !prev)}
+                      aria-label="Toggle corridor bundling section"
+                    >
+                      {bundleExpanded ? (
+                        <ChevronUp className="size-4 text-slate-500" />
+                      ) : (
+                        <ChevronDown className="size-4 text-slate-500" />
+                      )}
+                    </Button>
+                  </div>
+
+                  {bundleExpanded && (
+                    <div className="space-y-3.5 pt-1">
+                      <p className="text-xs text-slate-600">
+                        Identify nearby pending tickets along the same corridor
+                        to dispatch a single maintenance crew efficiently.
+                      </p>
+
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <div className="w-full sm:w-32">
+                          <Select
+                            value={bundleRadius}
+                            onValueChange={(value) => {
+                              if (typeof value === "string") {
+                                setBundleRadius(value);
+                              }
+                            }}
+                          >
+                            <SelectTrigger
+                              aria-label="Corridor scan radius"
+                              className="h-9 w-full bg-white text-xs"
+                            >
+                              <SelectValue>{bundleRadius}m</SelectValue>
+                            </SelectTrigger>
+                            <SelectContent>
+                              {RADIUS_OPTIONS.map(({ value, label }) => (
+                                <SelectItem key={value} value={value}>
+                                  {label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={scanningBundle}
+                          onClick={() => void handleScanCorridor()}
+                          className="h-9 flex-1 gap-1.5 bg-white text-xs sm:flex-none"
+                        >
+                          {scanningBundle ? (
+                            <>
+                              <Loader2 className="size-3.5 animate-spin" />
+                              <span>Scanning Corridor...</span>
+                            </>
+                          ) : (
+                            <>
+                              <Radar className="size-3.5" />
+                              <span>Scan Corridor for Pending Tickets</span>
+                            </>
+                          )}
+                        </Button>
+                      </div>
+
+                      {bundleError && (
+                        <Alert
+                          variant="destructive"
+                          className="border-red-200 bg-red-50 text-red-900"
+                        >
+                          <AlertCircle className="size-4" />
+                          <AlertTitle>Corridor scan failed</AlertTitle>
+                          <AlertDescription className="text-red-800">
+                            {bundleError}
+                          </AlertDescription>
+                        </Alert>
+                      )}
+
+                      {bundleResult && (
+                        <div className="space-y-2.5">
+                          <div className="flex items-center justify-between text-xs text-slate-600">
+                            <span>
+                              Found{" "}
+                              <span className="font-mono font-semibold text-slate-900">
+                                {bundleResult.bundle_count}
+                              </span>{" "}
+                              nearby pending{" "}
+                              {bundleResult.bundle_count === 1
+                                ? "ticket"
+                                : "tickets"}{" "}
+                              within{" "}
+                              <span className="font-mono font-medium">
+                                {bundleResult.radius_meters}m
+                              </span>
+                            </span>
+                          </div>
+
+                          {bundleResult.bundle_tickets.length === 0 ? (
+                            <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-center text-xs text-slate-500">
+                              No other pending tickets found within{" "}
+                              {bundleResult.radius_meters}m. Try expanding the
+                              scan radius.
+                            </p>
+                          ) : (
+                            <ul className="space-y-2">
+                              {bundleResult.bundle_tickets.map((item) => (
+                                <li
+                                  key={item.ticket.id}
+                                  className="flex flex-col gap-2.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3 sm:flex-row sm:items-center sm:justify-between"
+                                >
+                                  <div className="min-w-0 space-y-1">
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <span className="font-mono text-xs font-bold text-slate-900">
+                                        {item.ticket.ticket_code}
+                                      </span>
+                                      <SeverityBadge
+                                        severity={item.ticket.severity_level}
+                                      />
+                                      <Badge
+                                        variant="outline"
+                                        className="border-blue-200 bg-blue-50 font-mono text-[10px] text-blue-800"
+                                      >
+                                        {Math.round(item.distance_meters)}m away
+                                      </Badge>
+                                    </div>
+                                    <p className="text-xs font-medium text-slate-800">
+                                      <span className="font-mono text-[11px] text-slate-600">
+                                        {item.ticket.primary_class_code}
+                                      </span>{" "}
+                                      ({item.ticket.primary_class_name}) · Score{" "}
+                                      <span className="font-mono font-semibold">
+                                        {item.ticket.priority_score.toFixed(1)}
+                                      </span>
+                                    </p>
+                                    <p className="truncate text-[11px] text-slate-500">
+                                      {item.ticket.road_name ||
+                                        `${item.ticket.latitude.toFixed(5)}, ${item.ticket.longitude.toFixed(5)}`}
+                                    </p>
+                                  </div>
+
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                      if (onSelectTicket) {
+                                        onSelectTicket(item.ticket);
+                                      } else {
+                                        setDetailTicket(item.ticket);
+                                      }
+                                    }}
+                                    className="h-8 shrink-0 gap-1 bg-white text-xs"
+                                  >
+                                    <Eye className="size-3.5" />
+                                    <span>Inspect Ticket</span>
+                                  </Button>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </section>
 
                 {/* 5. Danger Zone — Delete Ticket */}

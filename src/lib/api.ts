@@ -3,11 +3,14 @@ import type {
   DamageTicketResponse,
   HTTPValidationError,
   ImageReportResultResponse,
+  NearbyBundleResponse,
+  ProofOfRepairVerificationResponse,
   TicketListParams,
   TicketListResponse,
   TicketPriorityUpdate,
   TicketUpdate,
   ValidationError,
+  VideoReportResultResponse,
 } from "@/types/api";
 
 export const API_BASE_URL = (
@@ -217,5 +220,42 @@ export async function seedDemoData(
 ): Promise<Record<string, unknown>> {
   return request<Record<string, unknown>>(`/api/v1/demo/seed?force=${force}`, {
     method: "POST",
+  });
+}
+
+export async function getNearbyBundle(
+  ticketId: number,
+  radiusMeters = 1000,
+): Promise<NearbyBundleResponse> {
+  return request<NearbyBundleResponse>(
+    `/api/v1/tickets/${ticketId}/nearby-bundle?radius_meters=${radiusMeters}`,
+    {
+      method: "GET",
+    },
+  );
+}
+
+export async function resolveTicketWithProof(
+  ticketId: number,
+  afterImageFile: File,
+): Promise<ProofOfRepairVerificationResponse> {
+  const formData = new FormData();
+  formData.append("after_image", afterImageFile);
+
+  return request<ProofOfRepairVerificationResponse>(
+    `/api/v1/tickets/${ticketId}/resolve`,
+    {
+      method: "POST",
+      body: formData,
+    },
+  );
+}
+
+export async function submitVideoReport(
+  formData: FormData,
+): Promise<VideoReportResultResponse> {
+  return request<VideoReportResultResponse>("/api/v1/reports/video", {
+    method: "POST",
+    body: formData,
   });
 }

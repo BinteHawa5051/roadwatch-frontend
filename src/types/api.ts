@@ -159,3 +159,38 @@ export interface TicketListParams {
   page?: number;
   size?: number;
 }
+
+export interface NearbyBundleItem {
+  ticket: DamageTicketResponse;
+  distance_meters: number;
+}
+
+export interface NearbyBundleResponse {
+  target_ticket: DamageTicketResponse;
+  radius_meters: number;
+  bundle_count: number;
+  bundle_tickets: NearbyBundleItem[];
+}
+
+export interface ProofOfRepairVerificationResponse {
+  ticket_id: number;
+  ticket_code: string;
+  resolved: boolean;
+  status: string;
+  message: string;
+  after_image_url?: string | null;
+  warning?: string | null;
+  residual_critical_detections: DetectionItem[];
+}
+
+export interface VideoReportResultResponse {
+  message: string;
+  frames_total: number;
+  frames_processed: number;
+  unique_damages: number;
+  duration_s?: number | null;
+  duplication_ratio?: number | null;
+  by_class: Record<string, number>;
+  by_severity: Record<string, number>;
+  tickets: DamageTicketResponse[];
+}

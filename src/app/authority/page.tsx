@@ -467,6 +467,7 @@ export default function AuthorityDashboardPage() {
       <TicketDetailDrawer
         ticket={selectedTicket}
         onClose={() => setSelectedTicket(null)}
+        onSelectTicket={(nextTicket) => setSelectedTicket(nextTicket)}
         onTicketUpdated={(updated) => {
           setSelectedTicket(updated);
           void handleRefreshAll();
