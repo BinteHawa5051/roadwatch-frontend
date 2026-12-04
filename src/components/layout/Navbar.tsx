@@ -84,23 +84,23 @@ export function Navbar() {
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80">
-      <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-2.5 sm:px-6 md:h-16 md:flex-row md:items-center md:justify-between md:py-0">
-        {/* Top Row (Mobile) / Left (Desktop): Brand + Status */}
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-navy text-white shadow-xs">
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-2 px-4 py-2 sm:px-6 md:h-13 md:flex-row md:items-center md:justify-between md:py-0">
+        {/* Left: Brand Logo + Mobile Indicators */}
         <div className="flex items-center justify-between gap-3">
           <Link
             href="/"
-            className="flex items-center gap-2.5 text-slate-900 transition-opacity hover:opacity-90"
+            className="flex items-center gap-2.5 text-white hover:opacity-90"
           >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white shadow-xs">
-              <MapPin className="size-4" />
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-teal text-white shadow-xs">
+              <MapPin className="size-3.5" />
             </span>
-            <div className="flex flex-col">
-              <span className="text-sm font-semibold tracking-tight leading-none">
+            <div className="flex items-baseline gap-2">
+              <span className="text-sm font-semibold tracking-tight text-white">
                 RoadWatch
               </span>
-              <span className="text-[11px] text-slate-500 leading-tight">
-                Road Damage Intelligence
+              <span className="hidden text-[11px] font-medium text-slate-300 lg:inline">
+                GIS Operations
               </span>
             </div>
           </Link>
@@ -110,44 +110,51 @@ export function Navbar() {
             <HealthIndicator health={health} compact />
             <Badge
               variant="outline"
-              className="border-slate-200 bg-slate-100 text-[11px] text-slate-600"
+              className="rounded-full border-white/15 bg-white/10 px-2 py-0.5 text-[11px] font-medium text-slate-200"
             >
               Demo Mode
             </Badge>
           </div>
         </div>
 
-        {/* Center: Portal Switcher */}
+        {/* Center: Slim Portal Navigation */}
         <nav
           aria-label="Portal navigation"
-          className="grid grid-cols-2 gap-1.5 rounded-lg bg-slate-100 p-1 md:flex md:items-center md:gap-1"
+          className="grid grid-cols-2 gap-1 rounded-full border border-white/12 bg-white/8 p-0.5 md:flex md:items-center"
         >
           {NAV_LINKS.map(({ href, label, Icon }) => {
-            const isActive = pathname?.startsWith(href);
+            const isActive =
+              pathname === href || (pathname?.startsWith(`${href}/`) ?? false);
             return (
               <Link
                 key={href}
                 href={href}
+                aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm",
+                  "flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium",
                   isActive
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-600 hover:bg-slate-200/60 hover:text-slate-900",
+                    ? "bg-teal text-teal-foreground shadow-xs hover:bg-teal-hover"
+                    : "bg-transparent text-slate-300 hover:bg-white/10 hover:text-white",
                 )}
               >
-                <Icon className="size-3.5 shrink-0" />
+                <Icon
+                  className={cn(
+                    "size-3.5 shrink-0",
+                    isActive ? "text-white" : "text-slate-400",
+                  )}
+                />
                 <span className="truncate">{label}</span>
               </Link>
             );
           })}
         </nav>
 
-        {/* Right (Desktop): Live Health Indicator + Provisional Auth Slot */}
-        <div className="hidden items-center gap-2.5 md:flex">
+        {/* Right (Desktop): Live Health Indicator + Mode Pill */}
+        <div className="hidden items-center gap-2 md:flex">
           <HealthIndicator health={health} />
           <Badge
             variant="outline"
-            className="border-slate-200 bg-slate-100 text-slate-600"
+            className="rounded-full border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-slate-200"
           >
             Demo Mode
           </Badge>
@@ -156,7 +163,7 @@ export function Navbar() {
 
       {/* Inline error detail bar if API health check fails */}
       {health.status === "error" && (
-        <div className="border-t border-red-200 bg-red-50 px-4 py-1 text-center text-xs text-red-700 sm:px-6">
+        <div className="border-t border-severity-critical-border bg-severity-critical-bg px-4 py-1 text-center text-xs text-severity-critical-fg sm:px-6">
           Backend health check failed: {health.detail}
         </div>
       )}
@@ -175,7 +182,7 @@ function HealthIndicator({
     return (
       <Badge
         variant="outline"
-        className="gap-1.5 border-slate-200 bg-slate-50 text-slate-600"
+        className="gap-1.5 rounded-full border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-slate-200"
         title="Checking backend API health..."
       >
         <Loader2 className="size-3 animate-spin" />
@@ -188,7 +195,7 @@ function HealthIndicator({
     return (
       <Badge
         variant="outline"
-        className="gap-1.5 border-emerald-200 bg-emerald-50 text-emerald-800"
+        className="gap-1.5 rounded-full border-teal/60 bg-teal/25 px-2.5 py-0.5 text-[11px] font-medium text-teal-soft"
         title={health.details}
       >
         <Activity className="size-3" />
@@ -200,7 +207,7 @@ function HealthIndicator({
   return (
     <Badge
       variant="outline"
-      className="gap-1.5 border-red-200 bg-red-50 text-red-800"
+      className="gap-1.5 rounded-full border-red-400/50 bg-red-950/60 px-2.5 py-0.5 text-[11px] font-medium text-red-200"
       title={health.detail}
     >
       <WifiOff className="size-3" />

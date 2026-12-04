@@ -13,13 +13,17 @@ import {
   Table2,
   X,
 } from "lucide-react";
-import { AnalyticsOverview } from "@/components/authority/AnalyticsOverview";
+import {
+  AnalyticsDistributionCharts,
+  AnalyticsSummaryCards,
+} from "@/components/authority/AnalyticsOverview";
 import { TicketDetailDrawer } from "@/components/authority/TicketDetailDrawer";
 import {
   DEFAULT_TICKET_FILTERS,
   TicketQueueTable,
   type TicketQueueFilters,
 } from "@/components/authority/TicketQueueTable";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -45,7 +49,7 @@ const CityDefectMap = dynamic(
   {
     ssr: false,
     loading: () => (
-      <Skeleton className="h-[460px] w-full rounded-xl lg:h-[580px]" />
+      <Skeleton className="h-[360px] w-full rounded-2xl lg:h-[calc(100vh-220px)] lg:min-h-[480px]" />
     ),
   },
 );
@@ -105,7 +109,7 @@ export default function AuthorityDashboardPage() {
   const [tableLoading, setTableLoading] = useState(true);
   const [tableError, setTableError] = useState<string | null>(null);
 
-  // Workspace view mode + selected ticket (drawer comes in Task 2.3)
+  // Workspace view mode + selected ticket
   const [viewMode, setViewMode] = useState<WorkspaceViewMode>("split");
   const [selectedTicket, setSelectedTicket] =
     useState<DamageTicketResponse | null>(null);
@@ -254,70 +258,115 @@ export default function AuthorityDashboardPage() {
   const isRefreshing = analyticsLoading || mapLoading || tableLoading;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
-      {/* Dashboard Toolbar */}
-      <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Authority Command Dashboard
-          </h1>
-          <p className="text-sm text-slate-600">
-            Municipal Road Maintenance &amp; Prioritization Operations
-          </p>
-        </div>
+    <div className="min-h-full bg-background">
+      {/* Shared Deep Navy Header Band */}
+      <PageHeader
+        title="Authority Control Center"
+        subtitle="Municipal Road Maintenance & GIS Prioritization Operations"
+        actions={
+          <>
+            {/* Workspace Layout Pill Switcher */}
+            <div
+              role="group"
+              aria-label="Workspace layout mode"
+              className="inline-flex h-9 items-center rounded-full border border-white/15 bg-white/10 p-1"
+            >
+              <button
+                type="button"
+                onClick={() => setViewMode("split")}
+                className={cn(
+                  "flex h-7 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium",
+                  viewMode === "split"
+                    ? "bg-teal text-white shadow-xs hover:bg-teal-hover"
+                    : "text-slate-200 hover:bg-white/10 hover:text-white",
+                )}
+              >
+                <Columns2 className="size-3.5" />
+                <span>Split View</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("map")}
+                className={cn(
+                  "flex h-7 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium",
+                  viewMode === "map"
+                    ? "bg-teal text-white shadow-xs hover:bg-teal-hover"
+                    : "text-slate-200 hover:bg-white/10 hover:text-white",
+                )}
+              >
+                <MapIcon className="size-3.5" />
+                <span>Map Only</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("table")}
+                className={cn(
+                  "flex h-7 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium",
+                  viewMode === "table"
+                    ? "bg-teal text-white shadow-xs hover:bg-teal-hover"
+                    : "text-slate-200 hover:bg-white/10 hover:text-white",
+                )}
+              >
+                <Table2 className="size-3.5" />
+                <span>Table Only</span>
+              </button>
+            </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button
-            type="button"
-            variant="outline"
-            size="default"
-            onClick={() => void handleRefreshAll()}
-            disabled={isRefreshing || seeding}
-            className="h-9 gap-1.5 bg-white"
-          >
-            <RefreshCw
-              className={`size-3.5 ${isRefreshing ? "animate-spin" : ""}`}
-            />
-            <span>Refresh</span>
-          </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="default"
+              onClick={() => void handleRefreshAll()}
+              disabled={isRefreshing || seeding}
+              className="h-9 gap-1.5 rounded-full border-white/20 bg-white/10 px-3.5 text-xs font-medium text-white shadow-xs hover:border-teal hover:bg-teal hover:text-white"
+            >
+              <RefreshCw
+                className={`size-3.5 ${isRefreshing ? "animate-spin" : ""}`}
+              />
+              <span>Refresh</span>
+            </Button>
 
-          <Button
-            type="button"
-            variant="default"
-            size="default"
-            onClick={() => void handleSeedDemoData()}
-            disabled={seeding}
-            className="h-9 gap-1.5"
-          >
-            {seeding ? (
-              <>
-                <Loader2 className="size-3.5 animate-spin" />
-                <span>Seeding...</span>
-              </>
-            ) : (
-              <>
-                <Database className="size-3.5" />
-                <span>Seed Demo Data</span>
-              </>
-            )}
-          </Button>
-        </div>
-      </header>
+            <Button
+              type="button"
+              variant="default"
+              size="default"
+              onClick={() => void handleSeedDemoData()}
+              disabled={seeding}
+              className="h-9 gap-1.5 rounded-full border border-white/25 bg-navy-hover px-4 text-xs font-medium text-white shadow-xs hover:border-teal hover:bg-teal hover:text-white"
+            >
+              {seeding ? (
+                <>
+                  <Loader2 className="size-3.5 animate-spin" />
+                  <span>Seeding...</span>
+                </>
+              ) : (
+                <>
+                  <Database className="size-3.5" />
+                  <span>Seed Demo Data</span>
+                </>
+              )}
+            </Button>
+          </>
+        }
+      />
+
+      <div className="mx-auto max-w-[1440px] space-y-3.5 px-4 py-4 sm:space-y-4 sm:px-5">
 
       {/* Dismissible Seed Status / Error Alert */}
       {seedNotice && (
         <Alert
           variant={seedNotice.type === "error" ? "destructive" : "default"}
-          className={
+          className={cn(
+            "rounded-xl border shadow-xs",
             seedNotice.type === "error"
-              ? "border-red-200 bg-red-50 text-red-900"
-              : "border-emerald-200 bg-emerald-50 text-emerald-950"
-          }
+              ? "border-severity-high-border bg-severity-high-bg text-severity-high-fg"
+              : "border-teal-border bg-teal-soft text-navy",
+          )}
         >
           {seedNotice.type === "error" ? (
-            <AlertCircle className="size-4 text-red-700" />
+            <AlertCircle className="size-4 text-severity-high" />
           ) : (
-            <CheckCircle2 className="size-4 text-emerald-700" />
+            <CheckCircle2 className="size-4 text-teal" />
           )}
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -329,8 +378,8 @@ export default function AuthorityDashboardPage() {
               <AlertDescription
                 className={
                   seedNotice.type === "error"
-                    ? "text-red-800"
-                    : "text-emerald-900"
+                    ? "text-severity-high-fg"
+                    : "text-muted-foreground"
                 }
               >
                 {seedNotice.message}
@@ -342,7 +391,7 @@ export default function AuthorityDashboardPage() {
               size="icon-xs"
               onClick={() => setSeedNotice(null)}
               aria-label="Dismiss notice"
-              className="shrink-0"
+              className="shrink-0 rounded-full"
             >
               <X className="size-3.5" />
             </Button>
@@ -350,91 +399,32 @@ export default function AuthorityDashboardPage() {
         </Alert>
       )}
 
-      {/* Executive Analytics KPIs + Recharts Distribution Charts */}
-      <AnalyticsOverview
+      {/* 4 Compact Summary KPI Cards */}
+      <AnalyticsSummaryCards
         summary={summary}
         loading={analyticsLoading}
         error={analyticsError}
         onRetry={() => void fetchAnalytics()}
       />
 
-      {/* Operations Workspace: GIS Defect Map & Prioritized Repair Queue */}
-      <section aria-label="Operations workspace" className="space-y-4 pt-2">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">
-              Operations Workspace
-            </h2>
-            <p className="text-xs text-slate-600">
-              Explore spatial defect density on the GIS map and triage tickets
-              in the prioritized repair queue.
-            </p>
-          </div>
-
-          {/* Responsive Workspace View Mode Toggle */}
-          <div
-            role="group"
-            aria-label="Workspace layout mode"
-            className="inline-flex w-full items-center rounded-lg border border-slate-200 bg-white p-1 shadow-xs sm:w-auto"
-          >
-            <button
-              type="button"
-              onClick={() => setViewMode("split")}
-              className={cn(
-                "flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors sm:flex-none",
-                viewMode === "split"
-                  ? "bg-slate-900 text-white"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-              )}
-            >
-              <Columns2 className="size-3.5" />
-              <span>Split View</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("map")}
-              className={cn(
-                "flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors sm:flex-none",
-                viewMode === "map"
-                  ? "bg-slate-900 text-white"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-              )}
-            >
-              <MapIcon className="size-3.5" />
-              <span>Map Only</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("table")}
-              className={cn(
-                "flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors sm:flex-none",
-                viewMode === "table"
-                  ? "bg-slate-900 text-white"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-              )}
-            >
-              <Table2 className="size-3.5" />
-              <span>Table Only</span>
-            </button>
-          </div>
-        </div>
-
+      {/* Map-Centric Operations Workspace */}
+      <section aria-label="Operations workspace" className="space-y-4">
         {/* Map Error Banner (if map fetch fails) */}
         {mapError && viewMode !== "table" && (
           <Alert
             variant="destructive"
-            className="border-red-200 bg-red-50 text-red-900"
+            className="rounded-xl border-severity-high-border bg-severity-high-bg text-severity-high-fg"
           >
             <AlertCircle className="size-4" />
             <AlertTitle>Unable to load GIS defect markers</AlertTitle>
-            <AlertDescription className="flex flex-wrap items-center justify-between gap-2 text-red-800">
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-2 text-severity-high-fg">
               <span>{mapError}</span>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => void fetchMapTickets()}
-                className="border-red-300 bg-white text-red-800 hover:bg-red-100"
+                className="rounded-full border-severity-high-border bg-card text-severity-high-fg hover:bg-severity-high-bg"
               >
                 Retry Map
               </Button>
@@ -442,17 +432,20 @@ export default function AuthorityDashboardPage() {
           </Alert>
         )}
 
-        {/* Split / Map Only / Table Only Grid */}
+        {/* Single-Screen Split (60/40) / Map Only / Table Only Workspace */}
         <div
           className={cn(
-            "grid gap-5",
-            viewMode === "split" ? "grid-cols-1 lg:grid-cols-12" : "grid-cols-1",
+            "grid gap-4",
+            viewMode === "split"
+              ? "grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+              : "grid-cols-1",
           )}
         >
+          {/* GIS Map Panel (60% in Split View, 100% in Map Only, 360px tall on mobile) */}
           {viewMode !== "table" && (
-            <div className={cn(viewMode === "split" && "lg:col-span-5")}>
+            <div className="h-[360px] lg:h-[calc(100vh-220px)] lg:min-h-[480px]">
               {mapLoading && mapTickets.length === 0 ? (
-                <Skeleton className="h-[460px] w-full rounded-xl lg:h-[580px]" />
+                <Skeleton className="h-full w-full rounded-2xl" />
               ) : (
                 <CityDefectMap
                   tickets={mapTickets}
@@ -463,8 +456,14 @@ export default function AuthorityDashboardPage() {
             </div>
           )}
 
+          {/* Prioritized Repair Queue Panel (40% scrollable panel in Split View, full table in Table Only) */}
           {viewMode !== "map" && (
-            <div className={cn(viewMode === "split" && "lg:col-span-7")}>
+            <div
+              className={cn(
+                viewMode === "split" &&
+                  "min-h-[420px] lg:h-[calc(100vh-220px)] lg:min-h-[480px]",
+              )}
+            >
               <TicketQueueTable
                 tickets={tableData?.items ?? []}
                 total={tableData?.total ?? 0}
@@ -475,6 +474,7 @@ export default function AuthorityDashboardPage() {
                 error={tableError}
                 filters={filters}
                 selectedTicketId={selectedTicket?.id ?? null}
+                compact={viewMode === "split"}
                 onFiltersChange={handleFiltersChange}
                 onPageChange={(nextPage) => setPage(nextPage)}
                 onSelectTicket={(ticket) => setSelectedTicket(ticket)}
@@ -484,6 +484,12 @@ export default function AuthorityDashboardPage() {
           )}
         </div>
       </section>
+
+      {/* Secondary Distribution Charts Below Workspace */}
+      <AnalyticsDistributionCharts
+        summary={summary}
+        loading={analyticsLoading}
+      />
 
       {/* Slide-Over Ticket Detail & Operational Update Drawer */}
       <TicketDetailDrawer
@@ -499,6 +505,7 @@ export default function AuthorityDashboardPage() {
           void handleRefreshAll();
         }}
       />
+      </div>
     </div>
   );
 }

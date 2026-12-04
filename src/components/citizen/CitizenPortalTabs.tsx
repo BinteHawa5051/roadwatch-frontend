@@ -5,6 +5,7 @@ import { Camera, Search, Video } from "lucide-react";
 import { ImageReportForm } from "@/components/citizen/ImageReportForm";
 import { TicketTracker } from "@/components/citizen/TicketTracker";
 import { VideoReportForm } from "@/components/citizen/VideoReportForm";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type CitizenTab = "report" | "track" | "video";
@@ -14,6 +15,9 @@ function resolveTab(rawTab: string | null): CitizenTab {
   if (rawTab === "video") return "video";
   return "report";
 }
+
+const HEADER_TAB_TRIGGER_CLASS =
+  "h-auto flex-1 gap-1.5 rounded-full border-0 px-3 py-1 text-xs font-medium text-slate-200 hover:bg-white/10 hover:text-white data-active:bg-teal data-active:text-white data-active:shadow-xs data-active:hover:bg-teal-hover sm:flex-none";
 
 export function CitizenPortalTabs() {
   const router = useRouter();
@@ -48,45 +52,44 @@ export function CitizenPortalTabs() {
     <Tabs
       value={activeTab}
       onValueChange={handleTabChange}
-      className="space-y-6"
+      className="min-h-full gap-0 bg-background"
     >
-      <TabsList className="h-auto w-full flex-wrap justify-start gap-1 bg-slate-200/70 p-1 sm:w-fit">
-        <TabsTrigger
-          value="report"
-          className="flex-none gap-1.5 px-3 py-2 text-xs sm:text-sm"
-        >
-          <Camera className="size-3.5" />
-          <span>Report Road Damage</span>
-        </TabsTrigger>
+      <PageHeader
+        title="Citizen Reporting & Tracking Portal"
+        subtitle="Submit road damage reports and track existing ticket progress."
+        actions={
+          <TabsList className="inline-flex h-auto w-full flex-wrap items-center gap-1 rounded-2xl border border-white/15 bg-white/10 p-1 text-slate-200 group-data-horizontal/tabs:h-auto sm:w-auto sm:rounded-full">
+            <TabsTrigger value="report" className={HEADER_TAB_TRIGGER_CLASS}>
+              <Camera className="size-3.5" />
+              <span>Report Road Damage</span>
+            </TabsTrigger>
 
-        <TabsTrigger
-          value="track"
-          className="flex-none gap-1.5 px-3 py-2 text-xs sm:text-sm"
-        >
-          <Search className="size-3.5" />
-          <span>Track My Report</span>
-        </TabsTrigger>
+            <TabsTrigger value="track" className={HEADER_TAB_TRIGGER_CLASS}>
+              <Search className="size-3.5" />
+              <span>Track My Report</span>
+            </TabsTrigger>
 
-        <TabsTrigger
-          value="video"
-          className="flex-none gap-1.5 px-3 py-2 text-xs sm:text-sm"
-        >
-          <Video className="size-3.5" />
-          <span>Video Inspection</span>
-        </TabsTrigger>
-      </TabsList>
+            <TabsTrigger value="video" className={HEADER_TAB_TRIGGER_CLASS}>
+              <Video className="size-3.5" />
+              <span>Video Inspection</span>
+            </TabsTrigger>
+          </TabsList>
+        }
+      />
 
-      <TabsContent value="report" className="mt-0">
-        <ImageReportForm onTrackTicket={handleTrackTicket} />
-      </TabsContent>
+      <div className="mx-auto w-full max-w-[1440px] space-y-6 px-4 py-5 sm:px-5">
+        <TabsContent value="report" className="mt-0">
+          <ImageReportForm onTrackTicket={handleTrackTicket} />
+        </TabsContent>
 
-      <TabsContent value="track" className="mt-0">
-        <TicketTracker initialQuery={initialQuery} />
-      </TabsContent>
+        <TabsContent value="track" className="mt-0">
+          <TicketTracker initialQuery={initialQuery} />
+        </TabsContent>
 
-      <TabsContent value="video" className="mt-0">
-        <VideoReportForm onTrackTicket={handleTrackTicket} />
-      </TabsContent>
+        <TabsContent value="video" className="mt-0">
+          <VideoReportForm onTrackTicket={handleTrackTicket} />
+        </TabsContent>
+      </div>
     </Tabs>
   );
 }
