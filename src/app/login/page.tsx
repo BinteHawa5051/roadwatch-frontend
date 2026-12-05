@@ -3,6 +3,8 @@ import { LoginForm } from "@/components/auth/LoginForm";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 
+export const instant = false;
+
 function LoginFormFallback() {
   return <Skeleton className="h-[380px] w-full max-w-md rounded-xl" />;
 }

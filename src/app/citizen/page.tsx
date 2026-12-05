@@ -3,6 +3,8 @@ import { CitizenPortalTabs } from "@/components/citizen/CitizenPortalTabs";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 
+export const instant = false;
+
 function CitizenTabsFallback() {
   return (
     <div className="min-h-full bg-background">
