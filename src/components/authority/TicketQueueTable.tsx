@@ -510,8 +510,9 @@ export function TicketQueueTable({
                     data-state={isSelected ? "selected" : undefined}
                     onClick={() => onSelectTicket(ticket)}
                     className={cn(
-                      "h-[52px] cursor-pointer border-b border-border/80 hover:bg-surface-subtle/60",
-                      isSelected && "bg-teal-soft/75 hover:bg-teal-soft",
+                      "h-[52px] cursor-pointer border-b border-border/80 shadow-[inset_4px_0_0_0_transparent] transition-[background-color,box-shadow] duration-200 ease-out hover:bg-teal-soft/75 hover:shadow-[inset_4px_0_0_0_var(--teal)]",
+                      isSelected &&
+                        "bg-teal-soft shadow-[inset_4px_0_0_0_var(--teal)] hover:bg-teal-soft hover:shadow-[inset_4px_0_0_0_var(--teal)]",
                     )}
                   >
                     <TableCell className="max-w-[200px] px-3.5 py-1.5">
@@ -617,8 +618,9 @@ export function TicketQueueTable({
                     data-state={isSelected ? "selected" : undefined}
                     onClick={() => onSelectTicket(ticket)}
                     className={cn(
-                      "h-[52px] cursor-pointer border-b border-border/80 hover:bg-surface-subtle/60",
-                      isSelected && "bg-teal-soft/75 hover:bg-teal-soft",
+                      "h-[52px] cursor-pointer border-b border-border/80 shadow-[inset_4px_0_0_0_transparent] transition-[background-color,box-shadow] duration-200 ease-out hover:bg-teal-soft/75 hover:shadow-[inset_4px_0_0_0_var(--teal)]",
+                      isSelected &&
+                        "bg-teal-soft shadow-[inset_4px_0_0_0_var(--teal)] hover:bg-teal-soft hover:shadow-[inset_4px_0_0_0_var(--teal)]",
                     )}
                   >
                     <TableCell className="px-4 py-2 font-mono text-xs font-semibold text-navy">

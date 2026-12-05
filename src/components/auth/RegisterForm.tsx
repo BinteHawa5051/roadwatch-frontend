@@ -166,7 +166,7 @@ export function RegisterForm() {
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:text-foreground"
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer rounded-md p-1 text-muted-foreground transition-[color,background-color,transform] duration-200 ease-out hover:scale-110 hover:bg-teal-soft hover:text-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal/50 motion-reduce:hover:scale-100"
               >
                 {showPassword ? (
                   <EyeOff className="size-4" />
@@ -181,7 +181,7 @@ export function RegisterForm() {
             type="submit"
             size="lg"
             disabled={submitting}
-            className="h-10 w-full gap-2 bg-teal text-teal-foreground hover:bg-teal-hover"
+            className="h-10 w-full gap-2 bg-teal text-teal-foreground hover:-translate-y-0.5 hover:bg-teal-hover hover:shadow-button-hover"
           >
             {submitting ? (
               <>
@@ -201,7 +201,7 @@ export function RegisterForm() {
           Already have an account?{" "}
           <Link
             href={loginHref}
-            className="font-semibold text-teal hover:text-teal-hover hover:underline"
+            className="link-underline rounded-sm font-semibold text-teal transition-colors duration-200 hover:text-teal-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal/50"
           >
             Sign in
           </Link>

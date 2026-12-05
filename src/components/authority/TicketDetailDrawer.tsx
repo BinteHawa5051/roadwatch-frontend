@@ -836,7 +836,7 @@ export function TicketDetailDrawer({
                         value={repairNotes}
                         onChange={(e) => setRepairNotes(e.target.value)}
                         placeholder="Add field inspection findings, crew instructions, or repair remarks..."
-                        className="w-full rounded-lg border border-input bg-white px-3 py-2 text-sm text-slate-900 shadow-xs outline-none placeholder:text-slate-400 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                        className="w-full rounded-lg border border-input bg-white px-3 py-2 text-sm text-slate-900 shadow-xs transition-[color,background-color,border-color,box-shadow] duration-200 ease-out outline-none placeholder:text-slate-400 hover:border-teal/75 hover:shadow-teal-glow focus-visible:border-teal focus-visible:ring-3 focus-visible:ring-teal/35 focus-visible:shadow-teal-glow"
                       />
                     </div>
 
@@ -897,6 +897,7 @@ export function TicketDetailDrawer({
                       size="icon-xs"
                       onClick={() => setProofExpanded((prev) => !prev)}
                       aria-label="Toggle proof-of-repair section"
+                      className="text-slate-500 hover:bg-teal-soft hover:text-teal focus-visible:ring-2 focus-visible:ring-teal/50"
                     >
                       {proofExpanded ? (
                         <ChevronUp className="size-4 text-slate-500" />
@@ -930,7 +931,7 @@ export function TicketDetailDrawer({
                           <button
                             type="button"
                             onClick={() => proofInputRef.current?.click()}
-                            className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-4 py-6 text-xs font-medium text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50"
+                            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-4 py-6 text-xs font-medium text-slate-700 transition-[border-color,background-color,box-shadow,transform,color] duration-200 ease-out hover:scale-[1.015] hover:border-teal hover:bg-teal-soft/75 hover:text-navy hover:shadow-teal-glow focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-teal/50 focus-visible:ring-offset-2 motion-reduce:hover:scale-100"
                           >
                             <Upload className="size-4 text-slate-500" />
                             <span>Select After-Repair Photo</span>
@@ -963,7 +964,7 @@ export function TicketDetailDrawer({
                             <button
                               type="button"
                               onClick={() => proofInputRef.current?.click()}
-                              className="font-medium text-slate-700 hover:underline"
+                              className="link-underline cursor-pointer rounded-sm font-medium text-teal transition-colors hover:text-teal-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal/50"
                             >
                               Change
                             </button>
@@ -1086,6 +1087,7 @@ export function TicketDetailDrawer({
                       size="icon-xs"
                       onClick={() => setBundleExpanded((prev) => !prev)}
                       aria-label="Toggle corridor bundling section"
+                      className="text-slate-500 hover:bg-teal-soft hover:text-teal focus-visible:ring-2 focus-visible:ring-teal/50"
                     >
                       {bundleExpanded ? (
                         <ChevronUp className="size-4 text-slate-500" />

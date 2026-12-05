@@ -480,13 +480,13 @@ export function ImageReportForm({
                     onDragLeave={() => setIsDragging(false)}
                     onDrop={handleDrop}
                     className={cn(
-                      "flex cursor-pointer flex-col items-center justify-center gap-2.5 rounded-xl border-2 border-dashed px-4 py-10 text-center transition-colors",
+                      "group flex cursor-pointer flex-col items-center justify-center gap-2.5 rounded-xl border-2 border-dashed px-4 py-10 text-center transition-[border-color,background-color,box-shadow,transform] duration-200 ease-out focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-teal/50 focus-visible:ring-offset-2 motion-reduce:hover:scale-100 motion-reduce:scale-100",
                       isDragging
-                        ? "border-slate-900 bg-slate-100"
-                        : "border-slate-300 bg-slate-50/70 hover:border-slate-400 hover:bg-slate-50",
+                        ? "scale-[1.02] border-teal bg-teal-soft shadow-teal-glow"
+                        : "border-slate-300 bg-slate-50/70 hover:scale-[1.015] hover:border-teal hover:bg-teal-soft/70 hover:shadow-teal-glow",
                     )}
                   >
-                    <div className="flex size-11 items-center justify-center rounded-full bg-white text-slate-700 shadow-xs ring-1 ring-slate-200">
+                    <div className="flex size-11 items-center justify-center rounded-full bg-white text-slate-700 shadow-xs ring-1 ring-slate-200 transition-[transform,background-color,color,box-shadow] duration-200 ease-out group-hover:-translate-y-0.5 group-hover:scale-110 group-hover:bg-teal group-hover:text-white group-hover:ring-teal motion-reduce:group-hover:translate-y-0 motion-reduce:group-hover:scale-100">
                       <Upload className="size-5" />
                     </div>
                     <div className="space-y-1">
@@ -535,7 +535,7 @@ export function ImageReportForm({
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="font-medium text-slate-700 underline-offset-2 hover:underline"
+                          className="link-underline cursor-pointer rounded-sm font-medium text-teal transition-colors hover:text-teal-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal/50"
                         >
                           Change
                         </button>

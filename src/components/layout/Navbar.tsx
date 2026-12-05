@@ -119,13 +119,13 @@ export function Navbar() {
         <div className="flex items-center justify-between gap-2">
           <Link
             href="/"
-            className="flex items-center gap-2.5 text-white hover:opacity-90"
+            className="group flex items-center gap-2.5 rounded-lg text-white transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2 focus-visible:ring-offset-navy"
           >
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-teal text-white shadow-xs">
-              <MapPin className="size-3.5" />
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-white/20 bg-teal text-white shadow-xs transition-[transform,background-color,box-shadow] duration-200 ease-out group-hover:scale-110 group-hover:bg-teal-hover group-hover:shadow-teal-glow motion-reduce:group-hover:scale-100">
+              <MapPin className="size-3.5 transition-transform duration-200 ease-out group-hover:-rotate-6 motion-reduce:group-hover:rotate-0" />
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold tracking-tight text-white">
+              <span className="text-sm font-semibold tracking-tight text-white transition-colors duration-200 group-hover:text-teal-soft">
                 RoadWatch
               </span>
               <span className="hidden text-[11px] font-medium text-slate-300 lg:inline">
@@ -161,16 +161,18 @@ export function Navbar() {
                 href={href}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium",
+                  "group flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium transition-[color,background-color,box-shadow,transform] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 focus-visible:ring-offset-navy active:scale-[0.96] motion-reduce:active:scale-100",
                   isActive
-                    ? "bg-teal text-teal-foreground shadow-xs hover:bg-teal-hover"
-                    : "bg-transparent text-slate-300 hover:bg-white/10 hover:text-white",
+                    ? "bg-teal text-teal-foreground shadow-button-hover ring-1 ring-white/25 hover:bg-teal-hover"
+                    : "nav-link-slide bg-transparent text-slate-300 hover:bg-white/15 hover:text-white",
                 )}
               >
                 <Icon
                   className={cn(
-                    "size-3.5 shrink-0",
-                    isActive ? "text-white" : "text-slate-400",
+                    "size-3.5 shrink-0 transition-transform duration-200 ease-out group-hover:scale-110 motion-reduce:group-hover:scale-100",
+                    isActive
+                      ? "text-white"
+                      : "text-slate-400 group-hover:text-teal-soft",
                   )}
                 />
                 <span className="truncate">{label}</span>
@@ -239,7 +241,7 @@ function AuthControls({
             onClick={onLogout}
             aria-label="Sign out"
             title="Sign out"
-            className="h-6 rounded-full border border-white/15 bg-white/8 px-2 text-[11px] font-medium text-slate-100 hover:bg-white/18 hover:text-white"
+            className="h-6 rounded-full border border-white/20 bg-white/10 px-2.5 text-[11px] font-medium text-slate-100 hover:-translate-y-0.5 hover:border-teal hover:bg-teal hover:text-white hover:shadow-button-hover focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 focus-visible:ring-offset-navy"
           >
             Sign out
           </Button>
@@ -270,7 +272,7 @@ function AuthControls({
           variant="ghost"
           size="sm"
           onClick={onLogout}
-          className="h-7 rounded-full border border-white/15 bg-white/8 px-2.5 text-xs font-medium text-slate-100 hover:bg-white/18 hover:text-white"
+          className="h-7 rounded-full border border-white/20 bg-white/10 px-3 text-xs font-medium text-slate-100 hover:-translate-y-0.5 hover:border-teal hover:bg-teal hover:text-white hover:shadow-button-hover focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 focus-visible:ring-offset-navy"
         >
           <span>Sign out</span>
         </Button>
@@ -282,8 +284,8 @@ function AuthControls({
     <Link
       href="/login"
       className={cn(
-        "inline-flex items-center rounded-full border border-white/20 bg-white/10 font-medium text-white hover:bg-white/20",
-        compact ? "px-2.5 py-1 text-[11px]" : "px-3 py-1 text-xs",
+        "inline-flex items-center rounded-full border border-white/25 bg-white/12 font-medium text-white transition-[color,background-color,border-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 hover:border-teal hover:bg-teal hover:text-white hover:shadow-button-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 focus-visible:ring-offset-navy active:translate-y-0 active:scale-[0.96] motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100",
+        compact ? "px-2.5 py-1 text-[11px]" : "px-3.5 py-1 text-xs",
       )}
     >
       <span>Sign in</span>
