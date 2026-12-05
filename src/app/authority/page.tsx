@@ -275,10 +275,10 @@ export default function AuthorityDashboardPage() {
                 type="button"
                 onClick={() => setViewMode("split")}
                 className={cn(
-                  "flex h-7 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium",
+                  "flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium transition-[color,background-color,box-shadow,transform] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 focus-visible:ring-offset-navy active:scale-[0.96] motion-reduce:active:scale-100 [&_svg]:transition-transform [&_svg]:duration-200 hover:[&_svg]:scale-110 motion-reduce:hover:[&_svg]:scale-100",
                   viewMode === "split"
-                    ? "bg-teal text-white shadow-xs hover:bg-teal-hover"
-                    : "text-slate-200 hover:bg-white/10 hover:text-white",
+                    ? "bg-teal text-white shadow-button-hover ring-1 ring-white/25 hover:bg-teal-hover"
+                    : "nav-link-slide text-slate-200 hover:bg-white/15 hover:text-white",
                 )}
               >
                 <Columns2 className="size-3.5" />
@@ -288,10 +288,10 @@ export default function AuthorityDashboardPage() {
                 type="button"
                 onClick={() => setViewMode("map")}
                 className={cn(
-                  "flex h-7 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium",
+                  "flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium transition-[color,background-color,box-shadow,transform] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 focus-visible:ring-offset-navy active:scale-[0.96] motion-reduce:active:scale-100 [&_svg]:transition-transform [&_svg]:duration-200 hover:[&_svg]:scale-110 motion-reduce:hover:[&_svg]:scale-100",
                   viewMode === "map"
-                    ? "bg-teal text-white shadow-xs hover:bg-teal-hover"
-                    : "text-slate-200 hover:bg-white/10 hover:text-white",
+                    ? "bg-teal text-white shadow-button-hover ring-1 ring-white/25 hover:bg-teal-hover"
+                    : "nav-link-slide text-slate-200 hover:bg-white/15 hover:text-white",
                 )}
               >
                 <MapIcon className="size-3.5" />
@@ -301,10 +301,10 @@ export default function AuthorityDashboardPage() {
                 type="button"
                 onClick={() => setViewMode("table")}
                 className={cn(
-                  "flex h-7 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium",
+                  "flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium transition-[color,background-color,box-shadow,transform] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 focus-visible:ring-offset-navy active:scale-[0.96] motion-reduce:active:scale-100 [&_svg]:transition-transform [&_svg]:duration-200 hover:[&_svg]:scale-110 motion-reduce:hover:[&_svg]:scale-100",
                   viewMode === "table"
-                    ? "bg-teal text-white shadow-xs hover:bg-teal-hover"
-                    : "text-slate-200 hover:bg-white/10 hover:text-white",
+                    ? "bg-teal text-white shadow-button-hover ring-1 ring-white/25 hover:bg-teal-hover"
+                    : "nav-link-slide text-slate-200 hover:bg-white/15 hover:text-white",
                 )}
               >
                 <Table2 className="size-3.5" />

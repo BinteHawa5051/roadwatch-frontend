@@ -6,7 +6,13 @@ import { ImageReportForm } from "@/components/citizen/ImageReportForm";
 import { TicketTracker } from "@/components/citizen/TicketTracker";
 import { VideoReportForm } from "@/components/citizen/VideoReportForm";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Tabs,
+  TabsContent,
+  TabsIndicator,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
 
 type CitizenTab = "report" | "track" | "video";
 
@@ -17,7 +23,7 @@ function resolveTab(rawTab: string | null): CitizenTab {
 }
 
 const HEADER_TAB_TRIGGER_CLASS =
-  "h-auto flex-1 gap-1.5 rounded-full border-0 px-3 py-1 text-xs font-medium text-slate-200 hover:bg-white/10 hover:text-white data-active:bg-teal data-active:text-white data-active:shadow-xs data-active:hover:bg-teal-hover sm:flex-none";
+  "relative z-10 h-auto flex-1 cursor-pointer gap-1.5 rounded-full border-0 bg-transparent px-3.5 py-1.5 text-xs font-medium text-slate-200 transition-[color,background-color,transform] duration-200 ease-out hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 focus-visible:ring-offset-navy active:scale-[0.96] motion-reduce:active:scale-100 data-active:bg-transparent data-active:text-white data-active:shadow-none data-active:hover:bg-transparent [&_svg]:transition-transform [&_svg]:duration-200 hover:[&_svg]:scale-110 motion-reduce:hover:[&_svg]:scale-100 sm:flex-none";
 
 export function CitizenPortalTabs() {
   const router = useRouter();
@@ -58,7 +64,8 @@ export function CitizenPortalTabs() {
         title="Citizen Reporting & Tracking Portal"
         subtitle="Submit road damage reports and track existing ticket progress."
         actions={
-          <TabsList className="inline-flex h-auto w-full flex-wrap items-center gap-1 rounded-2xl border border-white/15 bg-white/10 p-1 text-slate-200 group-data-horizontal/tabs:h-auto sm:w-auto sm:rounded-full">
+          <TabsList className="relative inline-flex h-auto w-full flex-wrap items-center gap-1 rounded-2xl border border-white/15 bg-white/10 p-1 text-slate-200 group-data-horizontal/tabs:h-auto sm:w-auto sm:rounded-full">
+            <TabsIndicator className="rounded-full bg-teal ring-1 ring-white/25" />
             <TabsTrigger value="report" className={HEADER_TAB_TRIGGER_CLASS}>
               <Camera className="size-3.5" />
               <span>Report Road Damage</span>

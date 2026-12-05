@@ -52,24 +52,25 @@ export default function HomePage() {
         <div className="relative grid items-center gap-6 lg:grid-cols-12 lg:gap-7">
           {/* Left Column: Badge, Heading, Subtitle & Ticket Lookup */}
           <div className="flex flex-col items-start gap-3.5 text-left lg:col-span-7">
-            <Badge
-              variant="outline"
-              className="rounded-full border-teal-border bg-teal-soft px-3 py-0.5 text-[11px] font-medium text-teal"
-            >
-              Civic Infrastructure Intelligence
-            </Badge>
+            <div className="animate-hero-1 space-y-2.5">
+              <Badge
+                variant="outline"
+                className="rounded-full border-teal-border bg-teal-soft px-3 py-0.5 text-[11px] font-medium text-teal"
+              >
+                Civic Infrastructure Intelligence
+              </Badge>
 
-            <div className="space-y-2">
               <h1 className="text-2xl leading-[1.16] font-bold tracking-tight text-navy sm:text-3xl lg:text-[2rem]">
                 AI-Powered Road Damage Detection &amp; Maintenance Prioritization
               </h1>
-              <p className="max-w-lg text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                Connect citizen road reports with automated AI defect scoring so
-                municipal teams can prioritize hazards and track repairs live.
-              </p>
             </div>
 
-            <div className="w-full pt-0.5">
+            <p className="animate-hero-2 max-w-lg text-xs leading-relaxed text-muted-foreground sm:text-sm">
+              Connect citizen road reports with automated AI defect scoring so
+              municipal teams can prioritize hazards and track repairs live.
+            </p>
+
+            <div className="animate-hero-3 w-full pt-0.5">
               <QuickTicketLookup />
               <p className="mt-1.5 text-[11px] text-subtle-foreground">
                 Already submitted a report? Enter your ticket code or numeric ID
@@ -79,7 +80,7 @@ export default function HomePage() {
           </div>
 
           {/* Right Column: Bright Road Photo Card with Light Frosted Badges */}
-          <div className="lg:col-span-5">
+          <div className="animate-hero-media lg:col-span-5">
             <div className="relative overflow-hidden rounded-2xl border border-border-strong bg-card shadow-card">
               <Image
                 src="/hero-road.jpg"
@@ -125,13 +126,13 @@ export default function HomePage() {
         aria-label="Portal selection"
         className="grid gap-4 md:grid-cols-2"
       >
-        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-5 shadow-card transition-shadow hover:border-border-strong hover:shadow-card-hover">
+        <div className="group flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-5 shadow-card transition-[transform,border-color,box-shadow,background-color] duration-250 ease-out hover:-translate-y-1.5 hover:scale-[1.02] hover:border-teal hover:shadow-card-hover motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100">
           <div className="space-y-2.5">
             <div className="flex items-center gap-3">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-navy text-white shadow-xs">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-navy text-white shadow-xs transition-[transform,background-color] duration-200 ease-out group-hover:scale-110 group-hover:-rotate-3 group-hover:bg-teal motion-reduce:group-hover:scale-100 motion-reduce:group-hover:rotate-0">
                 <Users className="size-4" />
               </div>
-              <h2 className="text-base font-semibold tracking-tight text-navy sm:text-lg">
+              <h2 className="text-base font-semibold tracking-tight text-navy transition-colors duration-200 group-hover:text-teal sm:text-lg">
                 Citizen Reporting Portal
               </h2>
             </div>
@@ -150,18 +151,18 @@ export default function HomePage() {
               )}
             >
               <span>Open Citizen Portal</span>
-              <ArrowRight className="size-3.5" />
+              <ArrowRight className="size-3.5 transition-transform duration-200 ease-out group-hover:translate-x-1.5 motion-reduce:group-hover:translate-x-0" />
             </Link>
           </div>
         </div>
 
-        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-5 shadow-card transition-shadow hover:border-border-strong hover:shadow-card-hover">
+        <div className="group flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-5 shadow-card transition-[transform,border-color,box-shadow,background-color] duration-250 ease-out hover:-translate-y-1.5 hover:scale-[1.02] hover:border-teal hover:shadow-card-hover motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100">
           <div className="space-y-2.5">
             <div className="flex items-center gap-3">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-teal-border bg-teal-soft text-teal shadow-xs">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-teal-border bg-teal-soft text-teal shadow-xs transition-[transform,background-color,color] duration-200 ease-out group-hover:scale-110 group-hover:-rotate-3 group-hover:bg-teal group-hover:text-white motion-reduce:group-hover:scale-100 motion-reduce:group-hover:rotate-0">
                 <ShieldCheck className="size-4" />
               </div>
-              <h2 className="text-base font-semibold tracking-tight text-navy sm:text-lg">
+              <h2 className="text-base font-semibold tracking-tight text-navy transition-colors duration-200 group-hover:text-teal sm:text-lg">
                 Authority Control Center
               </h2>
             </div>
@@ -176,11 +177,11 @@ export default function HomePage() {
               href="/authority"
               className={cn(
                 buttonVariants({ variant: "outline", size: "default" }),
-                "h-9 w-full justify-between rounded-full border-border-strong bg-card px-4 text-xs font-medium text-navy shadow-xs hover:border-teal hover:bg-teal hover:text-white sm:w-auto sm:gap-2.5",
+                "h-9 w-full justify-between rounded-full border-border-strong bg-card px-4 text-xs font-medium text-navy shadow-xs hover:border-teal hover:bg-teal hover:text-white hover:shadow-button-hover sm:w-auto sm:gap-2.5",
               )}
             >
               <span>Open Authority Dashboard</span>
-              <ArrowRight className="size-3.5" />
+              <ArrowRight className="size-3.5 transition-transform duration-200 ease-out group-hover:translate-x-1.5 motion-reduce:group-hover:translate-x-0" />
             </Link>
           </div>
         </div>

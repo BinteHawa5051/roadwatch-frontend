@@ -72,6 +72,7 @@ import {
   resolveTicketWithProof,
   updateTicket,
   updateTicketPriority,
+  updateTicketStatus,
 } from "@/lib/api";
 import {
   cacheTicketMedia,
@@ -289,52 +290,55 @@ export function TicketDetailDrawer({
 
   // Fetch full ticket details on open or when switching to a different ticket ID
   useEffect(() => {
-    if (ticketId === null) {
-      setDetailTicket(null);
+    let cancelled = false;
+
+    queueMicrotask(() => {
+      if (cancelled) return;
+
+      if (ticketId === null) {
+        setDetailTicket(null);
+        setSaveSuccess(null);
+        setSaveError(null);
+        setDeleteError(null);
+        setDeleteDialogOpen(false);
+        setAfterFile(null);
+        setLocalAfterPreviewUrl(null);
+        setProofError(null);
+        setProofResult(null);
+        setBundleError(null);
+        setBundleResult(null);
+        return;
+      }
+
+      setLoadingDetail(true);
       setSaveSuccess(null);
       setSaveError(null);
       setDeleteError(null);
-      setDeleteDialogOpen(false);
       setAfterFile(null);
       setLocalAfterPreviewUrl(null);
       setProofError(null);
       setProofResult(null);
       setBundleError(null);
       setBundleResult(null);
-      return;
-    }
-
-    let cancelled = false;
-    setLoadingDetail(true);
-    setSaveSuccess(null);
-    setSaveError(null);
-    setDeleteError(null);
-    setAfterFile(null);
-    setLocalAfterPreviewUrl(null);
-    setProofError(null);
-    setProofResult(null);
-    setBundleError(null);
-    setBundleResult(null);
-    if (proofInputRef.current) {
-      proofInputRef.current.value = "";
-    }
-
-    async function fetchFullTicket(id: number) {
-      try {
-        const full = await getTicket(id);
-        if (!cancelled) {
-          setDetailTicket(full);
-        }
-      } catch {
-        // Keep the passed summary ticket visible if background refresh fails
-      } finally {
-        if (!cancelled) {
-          setLoadingDetail(false);
-        }
+      if (proofInputRef.current) {
+        proofInputRef.current.value = "";
       }
-    }
 
-    void fetchFullTicket(ticketId);
+      void (async () => {
+        try {
+          const full = await getTicket(ticketId);
+          if (!cancelled) {
+            setDetailTicket(full);
+          }
+        } catch {
+          // Keep the passed summary ticket visible if background refresh fails
+        } finally {
+          if (!cancelled) {
+            setLoadingDetail(false);
+          }
+        }
+      })();
+    });
 
     return () => {
       cancelled = true;
@@ -344,16 +348,23 @@ export function TicketDetailDrawer({
   // Sync operational form fields whenever activeTicket changes
   useEffect(() => {
     if (!activeTicket) return;
-    setStatus(normalizeStatus(activeTicket.status));
-    setPriority(normalizePriority(activeTicket.priority));
-    setAssignedTo(activeTicket.assigned_to ?? "");
-    setEstimatedCost(
-      activeTicket.estimated_cost !== null &&
-        activeTicket.estimated_cost !== undefined
-        ? String(activeTicket.estimated_cost)
-        : "",
-    );
-    setRepairNotes(activeTicket.repair_notes ?? "");
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setStatus(normalizeStatus(activeTicket.status));
+      setPriority(normalizePriority(activeTicket.priority));
+      setAssignedTo(activeTicket.assigned_to ?? "");
+      setEstimatedCost(
+        activeTicket.estimated_cost !== null &&
+          activeTicket.estimated_cost !== undefined
+          ? String(activeTicket.estimated_cost)
+          : "",
+      );
+      setRepairNotes(activeTicket.repair_notes ?? "");
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [activeTicket]);
 
   async function handleSaveUpdates(event: FormEvent<HTMLFormElement>) {
@@ -376,8 +387,10 @@ export function TicketDetailDrawer({
       parsedCost = num;
     }
 
+    const initialStatus = normalizeStatus(activeTicket.status);
+    const statusChanged = status !== initialStatus;
+
     const payload: TicketUpdate = {
-      status,
       priority,
       assigned_to: assignedTo.trim() || null,
       estimated_cost: parsedCost,
@@ -385,7 +398,10 @@ export function TicketDetailDrawer({
     };
 
     try {
-      const updated = await updateTicket(activeTicket.id, payload);
+      let updated = await updateTicket(activeTicket.id, payload);
+      if (statusChanged) {
+        updated = await updateTicketStatus(activeTicket.id, status);
+      }
       setDetailTicket(updated);
       setSaveSuccess("Ticket updated successfully");
       onTicketUpdated(updated);
@@ -820,7 +836,7 @@ export function TicketDetailDrawer({
                         value={repairNotes}
                         onChange={(e) => setRepairNotes(e.target.value)}
                         placeholder="Add field inspection findings, crew instructions, or repair remarks..."
-                        className="w-full rounded-lg border border-input bg-white px-3 py-2 text-sm text-slate-900 shadow-xs outline-none placeholder:text-slate-400 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                        className="w-full rounded-lg border border-input bg-white px-3 py-2 text-sm text-slate-900 shadow-xs transition-[color,background-color,border-color,box-shadow] duration-200 ease-out outline-none placeholder:text-slate-400 hover:border-teal/75 hover:shadow-teal-glow focus-visible:border-teal focus-visible:ring-3 focus-visible:ring-teal/35 focus-visible:shadow-teal-glow"
                       />
                     </div>
 
@@ -881,6 +897,7 @@ export function TicketDetailDrawer({
                       size="icon-xs"
                       onClick={() => setProofExpanded((prev) => !prev)}
                       aria-label="Toggle proof-of-repair section"
+                      className="text-slate-500 hover:bg-teal-soft hover:text-teal focus-visible:ring-2 focus-visible:ring-teal/50"
                     >
                       {proofExpanded ? (
                         <ChevronUp className="size-4 text-slate-500" />
@@ -914,7 +931,7 @@ export function TicketDetailDrawer({
                           <button
                             type="button"
                             onClick={() => proofInputRef.current?.click()}
-                            className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-4 py-6 text-xs font-medium text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50"
+                            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-4 py-6 text-xs font-medium text-slate-700 transition-[border-color,background-color,box-shadow,transform,color] duration-200 ease-out hover:scale-[1.015] hover:border-teal hover:bg-teal-soft/75 hover:text-navy hover:shadow-teal-glow focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-teal/50 focus-visible:ring-offset-2 motion-reduce:hover:scale-100"
                           >
                             <Upload className="size-4 text-slate-500" />
                             <span>Select After-Repair Photo</span>
@@ -947,7 +964,7 @@ export function TicketDetailDrawer({
                             <button
                               type="button"
                               onClick={() => proofInputRef.current?.click()}
-                              className="font-medium text-slate-700 hover:underline"
+                              className="link-underline cursor-pointer rounded-sm font-medium text-teal transition-colors hover:text-teal-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal/50"
                             >
                               Change
                             </button>
@@ -1070,6 +1087,7 @@ export function TicketDetailDrawer({
                       size="icon-xs"
                       onClick={() => setBundleExpanded((prev) => !prev)}
                       aria-label="Toggle corridor bundling section"
+                      className="text-slate-500 hover:bg-teal-soft hover:text-teal focus-visible:ring-2 focus-visible:ring-teal/50"
                     >
                       {bundleExpanded ? (
                         <ChevronUp className="size-4 text-slate-500" />

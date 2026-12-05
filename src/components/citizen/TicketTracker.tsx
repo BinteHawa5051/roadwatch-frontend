@@ -243,8 +243,8 @@ export function TicketTracker({ initialQuery }: TicketTrackerProps) {
             onSubmit={handleSubmit}
             className="flex flex-col gap-2.5 sm:flex-row"
           >
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
+            <div className="group relative flex-1">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400 transition-[color,transform] duration-200 ease-out group-hover:text-teal group-focus-within:scale-110 group-focus-within:text-teal motion-reduce:group-focus-within:scale-100" />
               <Input
                 type="text"
                 value={query}
@@ -317,9 +317,9 @@ export function TicketTracker({ initialQuery }: TicketTrackerProps) {
 
       {/* Empty / Initial State */}
       {!loading && !error && !ticket && (
-        <Card className="border-dashed border-slate-300 bg-white/70">
+        <Card className="border-dashed border-border-strong bg-card/80 shadow-xs">
           <CardContent className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-            <div className="flex size-11 items-center justify-center rounded-full bg-slate-100 text-slate-600">
+            <div className="flex size-11 items-center justify-center rounded-full border border-teal-border bg-teal-soft text-teal shadow-xs">
               <Search className="size-5" />
             </div>
             <h3 className="text-sm font-semibold text-slate-900">
@@ -387,9 +387,9 @@ export function TicketTracker({ initialQuery }: TicketTrackerProps) {
                         <div
                           key={status}
                           className={cn(
-                            "flex items-center gap-2.5 rounded-xl border p-3 transition-colors",
+                            "flex items-center gap-2.5 rounded-xl border p-3 transition-[color,background-color,border-color,box-shadow] duration-150 ease-standard",
                             isCurrent
-                              ? activeClasses
+                              ? cn(activeClasses, "shadow-xs")
                               : isPast
                                 ? "border-slate-200 bg-slate-50 text-slate-700"
                                 : "border-slate-200/80 bg-white text-slate-400",

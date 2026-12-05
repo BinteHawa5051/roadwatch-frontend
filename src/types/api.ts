@@ -12,6 +12,41 @@ export type RoadTier = "highway" | "main_road" | "residential";
 
 export type SourceType = "CITIZEN" | "CCTV";
 
+export type UserRole = "OFFICIAL" | "CITIZEN";
+
+export interface AuthUser {
+  id: number;
+  full_name: string;
+  email: string;
+  role: UserRole | string;
+  department?: string | null;
+  is_active?: boolean;
+  created_at?: string | null;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface RegisterRequest {
+  full_name: string;
+  email: string;
+  password: string;
+  department?: string | null;
+  role?: string | null;
+}
+
+export interface TokenResponse {
+  access_token: string;
+  token_type?: string;
+  user: AuthUser;
+}
+
+export interface TicketStatusUpdate {
+  status: TicketStatus;
+}
+
 export interface DetectionItem {
   class_id: number;
   code: string;

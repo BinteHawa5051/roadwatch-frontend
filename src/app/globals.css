@@ -99,6 +99,8 @@
   --shadow-xs: var(--elevation-xs);
   --shadow-card: var(--elevation-card);
   --shadow-card-hover: var(--elevation-card-hover);
+  --shadow-button-hover: var(--elevation-button-hover);
+  --shadow-teal-glow: var(--elevation-teal-glow);
   --shadow-overlay: var(--elevation-overlay);
   --shadow-focus: var(--elevation-focus);
 
@@ -190,12 +192,14 @@
   /* Base Radius */
   --radius: 0.75rem;         /* 12px */
 
-  /* Subtle Elevation Shadows */
-  --elevation-xs: 0 1px 2px 0 rgb(15 30 54 / 0.04);
-  --elevation-card: 0 1px 3px 0 rgb(15 30 54 / 0.05), 0 1px 2px -1px rgb(15 30 54 / 0.04);
-  --elevation-card-hover: 0 8px 20px -6px rgb(15 30 54 / 0.1), 0 2px 6px -2px rgb(15 30 54 / 0.05);
-  --elevation-overlay: 0 12px 32px -8px rgb(15 30 54 / 0.14), 0 4px 10px -4px rgb(15 30 54 / 0.06);
-  --elevation-focus: 0 0 0 3px oklch(0.511 0.096 186.391 / 0.22);
+  /* Elevation & Interactive Glow Shadows */
+  --elevation-xs: 0 1px 2px 0 rgb(15 30 54 / 0.05);
+  --elevation-card: 0 2px 6px -1px rgb(15 30 54 / 0.07), 0 1px 3px -1px rgb(15 30 54 / 0.05);
+  --elevation-card-hover: 0 20px 38px -12px rgb(15 30 54 / 0.22), 0 0 0 1px oklch(0.511 0.096 186.391 / 0.35), 0 8px 20px -6px oklch(0.511 0.096 186.391 / 0.22);
+  --elevation-button-hover: 0 10px 22px -6px rgb(15 30 54 / 0.3), 0 4px 12px -4px oklch(0.511 0.096 186.391 / 0.28);
+  --elevation-teal-glow: 0 0 0 3px oklch(0.511 0.096 186.391 / 0.2), 0 6px 16px -6px oklch(0.511 0.096 186.391 / 0.24);
+  --elevation-overlay: 0 12px 32px -8px rgb(15 30 54 / 0.16), 0 4px 10px -4px rgb(15 30 54 / 0.08);
+  --elevation-focus: 0 0 0 3px oklch(0.511 0.096 186.391 / 0.28);
 
   /* Layout, Border & Spacing Tokens */
   --border-width: 1px;
@@ -324,4 +328,120 @@
 /* Muted, light basemap treatment scoped strictly to Authority map tiles */
 .authority-muted-tiles {
   filter: saturate(0.35) brightness(1.05) contrast(0.95);
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0.12;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-media-rise {
+  from {
+    opacity: 0.15;
+    transform: translateY(18px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tab-enter {
+  from {
+    opacity: 0.9;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-hero-1 {
+  animation: hero-rise 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-hero-2 {
+  animation: hero-rise 500ms cubic-bezier(0.16, 1, 0.3, 1) 90ms both;
+}
+
+.animate-hero-3 {
+  animation: hero-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) 180ms both;
+}
+
+.animate-hero-media {
+  animation: hero-media-rise 560ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+}
+
+.animate-tab-enter {
+  animation: tab-enter 180ms ease-out both;
+}
+
+/* Animated underline sliding in from the left for inline links */
+.link-underline {
+  position: relative;
+  display: inline-block;
+}
+
+.link-underline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  height: 2px;
+  width: 100%;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 220ms ease-out;
+}
+
+.link-underline:hover::after,
+.link-underline:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* Sliding teal underline on inactive navbar links */
+.nav-link-slide {
+  position: relative;
+}
+
+.nav-link-slide::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 9999px;
+  background-color: oklch(0.75 0.12 184);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 200ms ease-out;
+}
+
+.nav-link-slide:hover::after,
+.nav-link-slide:focus-visible::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-hero-1,
+  .animate-hero-2,
+  .animate-hero-3,
+  .animate-hero-media,
+  .animate-tab-enter {
+    animation: none;
+  }
+
+  .link-underline::after,
+  .nav-link-slide::after {
+    transition: none;
+  }
 }
