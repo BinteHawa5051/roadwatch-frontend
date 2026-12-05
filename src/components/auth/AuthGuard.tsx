@@ -19,7 +19,7 @@ import type { UserRole } from "@/types/api";
 
 export interface AuthGuardProps {
   children: ReactNode;
-  requiredRole?: UserRole;
+  requiredRole?: UserRole | null;
 }
 
 export function AuthGuard({

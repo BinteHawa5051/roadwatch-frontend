@@ -12,8 +12,8 @@ import {
   WifiOff,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { ProfileMenu } from "@/components/layout/ProfileMenu";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { ApiError, getHealth } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -140,6 +140,7 @@ export function Navbar() {
             <AuthControls
               authStatus={authStatus}
               name={session?.name ?? null}
+              email={session?.email ?? null}
               role={session?.role ?? null}
               onLogout={handleSignOut}
               compact
@@ -187,6 +188,7 @@ export function Navbar() {
           <AuthControls
             authStatus={authStatus}
             name={session?.name ?? null}
+            email={session?.email ?? null}
             role={session?.role ?? null}
             onLogout={handleSignOut}
           />
@@ -206,77 +208,27 @@ export function Navbar() {
 function AuthControls({
   authStatus,
   name,
+  email,
   role,
   onLogout,
   compact = false,
 }: {
   authStatus: "loading" | "authenticated" | "unauthenticated";
   name: string | null;
+  email: string | null;
   role: string | null;
   onLogout: () => void;
   compact?: boolean;
 }) {
-  if (authStatus === "authenticated" && name && role) {
-    const isOfficial = role.toUpperCase() === "OFFICIAL";
-
-    if (compact) {
-      return (
-        <div className="flex items-center gap-1">
-          <Badge
-            variant="outline"
-            title={`${name} (${role})`}
-            className={cn(
-              "max-w-[96px] truncate rounded-full px-2 py-0.5 text-[10px] font-medium",
-              isOfficial
-                ? "border-teal/60 bg-teal/25 text-teal-soft"
-                : "border-white/20 bg-white/10 text-slate-200",
-            )}
-          >
-            {role.toUpperCase()}
-          </Badge>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onLogout}
-            aria-label="Sign out"
-            title="Sign out"
-            className="h-6 rounded-full border border-white/20 bg-white/10 px-2.5 text-[11px] font-medium text-slate-100 hover:-translate-y-0.5 hover:border-teal hover:bg-teal hover:text-white hover:shadow-button-hover focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 focus-visible:ring-offset-navy"
-          >
-            Sign out
-          </Button>
-        </div>
-      );
-    }
-
+  if (authStatus === "authenticated" && name && email && role) {
     return (
-      <div className="flex items-center gap-2 border-l border-white/15 pl-2.5">
-        <div className="flex items-center gap-1.5">
-          <span className="max-w-[140px] truncate text-xs font-medium text-white">
-            {name}
-          </span>
-          <Badge
-            variant="outline"
-            className={cn(
-              "rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold",
-              isOfficial
-                ? "border-teal/60 bg-teal/25 text-teal-soft"
-                : "border-white/20 bg-white/10 text-slate-200",
-            )}
-          >
-            {role.toUpperCase()}
-          </Badge>
-        </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={onLogout}
-          className="h-7 rounded-full border border-white/20 bg-white/10 px-3 text-xs font-medium text-slate-100 hover:-translate-y-0.5 hover:border-teal hover:bg-teal hover:text-white hover:shadow-button-hover focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 focus-visible:ring-offset-navy"
-        >
-          <span>Sign out</span>
-        </Button>
-      </div>
+      <ProfileMenu
+        name={name}
+        email={email}
+        role={role}
+        onSignOut={onLogout}
+        compact={compact}
+      />
     );
   }
 
