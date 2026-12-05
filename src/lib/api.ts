@@ -1,14 +1,20 @@
+import { clearAuthSession, getAuthToken } from "@/lib/auth-session";
 import type {
   AnalyticsSummary,
+  AuthUser,
   DamageTicketResponse,
   HTTPValidationError,
   ImageReportResultResponse,
+  LoginRequest,
   NearbyBundleResponse,
   ProofOfRepairVerificationResponse,
+  RegisterRequest,
   TicketListParams,
   TicketListResponse,
   TicketPriorityUpdate,
+  TicketStatus,
   TicketUpdate,
+  TokenResponse,
   ValidationError,
   VideoReportResultResponse,
 } from "@/types/api";
@@ -106,9 +112,18 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   const url = `${API_BASE_URL}${normalizedPath}`;
 
+  const headers = new Headers(init?.headers);
+  const token = getAuthToken();
+  if (token && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
   let response: Response;
   try {
-    response = await fetch(url, init);
+    response = await fetch(url, {
+      ...init,
+      headers,
+    });
   } catch (error) {
     const message =
       error instanceof Error && error.message
@@ -130,6 +145,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   if (!response.ok) {
+    if (response.status === 401) {
+      clearAuthSession();
+    }
     const fallback = `HTTP ${response.status} ${response.statusText || "Request failed"}`.trim();
     const detail = extractErrorDetail(body, fallback, contentType);
     throw new ApiError(response.status, detail, body);
@@ -273,4 +291,58 @@ export async function submitVideoReport(
     method: "POST",
     body: formData,
   });
+}
+
+export async function login(payload: LoginRequest): Promise<TokenResponse> {
+  return request<TokenResponse>("/api/v1/auth/login", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function register(
+  payload: RegisterRequest,
+): Promise<TokenResponse> {
+  return request<TokenResponse>("/api/v1/auth/register", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getCurrentUser(): Promise<AuthUser> {
+  return request<AuthUser>("/api/v1/auth/me", {
+    method: "GET",
+  });
+}
+
+export async function updateTicketStatus(
+  ticketId: number,
+  status: TicketStatus,
+): Promise<DamageTicketResponse> {
+  const response = await request<
+    DamageTicketResponse | { ticket?: DamageTicketResponse }
+  >(`/api/v1/tickets/${ticketId}/status`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ status }),
+  });
+
+  if (
+    typeof response === "object" &&
+    response !== null &&
+    "ticket" in response &&
+    response.ticket
+  ) {
+    return response.ticket;
+  }
+
+  return response as DamageTicketResponse;
 }

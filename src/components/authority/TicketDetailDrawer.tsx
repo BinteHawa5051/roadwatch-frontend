@@ -72,6 +72,7 @@ import {
   resolveTicketWithProof,
   updateTicket,
   updateTicketPriority,
+  updateTicketStatus,
 } from "@/lib/api";
 import {
   cacheTicketMedia,
@@ -289,52 +290,55 @@ export function TicketDetailDrawer({
 
   // Fetch full ticket details on open or when switching to a different ticket ID
   useEffect(() => {
-    if (ticketId === null) {
-      setDetailTicket(null);
+    let cancelled = false;
+
+    queueMicrotask(() => {
+      if (cancelled) return;
+
+      if (ticketId === null) {
+        setDetailTicket(null);
+        setSaveSuccess(null);
+        setSaveError(null);
+        setDeleteError(null);
+        setDeleteDialogOpen(false);
+        setAfterFile(null);
+        setLocalAfterPreviewUrl(null);
+        setProofError(null);
+        setProofResult(null);
+        setBundleError(null);
+        setBundleResult(null);
+        return;
+      }
+
+      setLoadingDetail(true);
       setSaveSuccess(null);
       setSaveError(null);
       setDeleteError(null);
-      setDeleteDialogOpen(false);
       setAfterFile(null);
       setLocalAfterPreviewUrl(null);
       setProofError(null);
       setProofResult(null);
       setBundleError(null);
       setBundleResult(null);
-      return;
-    }
-
-    let cancelled = false;
-    setLoadingDetail(true);
-    setSaveSuccess(null);
-    setSaveError(null);
-    setDeleteError(null);
-    setAfterFile(null);
-    setLocalAfterPreviewUrl(null);
-    setProofError(null);
-    setProofResult(null);
-    setBundleError(null);
-    setBundleResult(null);
-    if (proofInputRef.current) {
-      proofInputRef.current.value = "";
-    }
-
-    async function fetchFullTicket(id: number) {
-      try {
-        const full = await getTicket(id);
-        if (!cancelled) {
-          setDetailTicket(full);
-        }
-      } catch {
-        // Keep the passed summary ticket visible if background refresh fails
-      } finally {
-        if (!cancelled) {
-          setLoadingDetail(false);
-        }
+      if (proofInputRef.current) {
+        proofInputRef.current.value = "";
       }
-    }
 
-    void fetchFullTicket(ticketId);
+      void (async () => {
+        try {
+          const full = await getTicket(ticketId);
+          if (!cancelled) {
+            setDetailTicket(full);
+          }
+        } catch {
+          // Keep the passed summary ticket visible if background refresh fails
+        } finally {
+          if (!cancelled) {
+            setLoadingDetail(false);
+          }
+        }
+      })();
+    });
 
     return () => {
       cancelled = true;
@@ -344,16 +348,23 @@ export function TicketDetailDrawer({
   // Sync operational form fields whenever activeTicket changes
   useEffect(() => {
     if (!activeTicket) return;
-    setStatus(normalizeStatus(activeTicket.status));
-    setPriority(normalizePriority(activeTicket.priority));
-    setAssignedTo(activeTicket.assigned_to ?? "");
-    setEstimatedCost(
-      activeTicket.estimated_cost !== null &&
-        activeTicket.estimated_cost !== undefined
-        ? String(activeTicket.estimated_cost)
-        : "",
-    );
-    setRepairNotes(activeTicket.repair_notes ?? "");
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setStatus(normalizeStatus(activeTicket.status));
+      setPriority(normalizePriority(activeTicket.priority));
+      setAssignedTo(activeTicket.assigned_to ?? "");
+      setEstimatedCost(
+        activeTicket.estimated_cost !== null &&
+          activeTicket.estimated_cost !== undefined
+          ? String(activeTicket.estimated_cost)
+          : "",
+      );
+      setRepairNotes(activeTicket.repair_notes ?? "");
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [activeTicket]);
 
   async function handleSaveUpdates(event: FormEvent<HTMLFormElement>) {
@@ -376,8 +387,10 @@ export function TicketDetailDrawer({
       parsedCost = num;
     }
 
+    const initialStatus = normalizeStatus(activeTicket.status);
+    const statusChanged = status !== initialStatus;
+
     const payload: TicketUpdate = {
-      status,
       priority,
       assigned_to: assignedTo.trim() || null,
       estimated_cost: parsedCost,
@@ -385,7 +398,10 @@ export function TicketDetailDrawer({
     };
 
     try {
-      const updated = await updateTicket(activeTicket.id, payload);
+      let updated = await updateTicket(activeTicket.id, payload);
+      if (statusChanged) {
+        updated = await updateTicketStatus(activeTicket.id, status);
+      }
       setDetailTicket(updated);
       setSaveSuccess("Ticket updated successfully");
       onTicketUpdated(updated);

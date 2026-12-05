@@ -1,9 +1,79 @@
 import fs from "fs";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const BACKEND_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL?.trim() ||
   "https://backend-cep-os.vercel.app";
+
+const AUTH_STORAGE_KEY = "roadwatch_auth_session";
+const OFFICIAL_EMAIL = process.env.E2E_OFFICIAL_EMAIL || "official@rda.gov.pk";
+const OFFICIAL_PASSWORD = process.env.E2E_OFFICIAL_PASSWORD || "Admin@123";
+
+interface SeededSession {
+  token: string;
+  email: string;
+  name: string;
+  role: string;
+  expiresAt: number;
+}
+
+let cachedOfficialSession: SeededSession | null = null;
+
+async function getOfficialSession(): Promise<SeededSession> {
+  if (cachedOfficialSession) {
+    return cachedOfficialSession;
+  }
+
+  const res = await fetch(`${BACKEND_BASE_URL}/api/v1/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email: OFFICIAL_EMAIL,
+      password: OFFICIAL_PASSWORD,
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Official API login failed (${res.status})`);
+  }
+
+  const data = (await res.json()) as {
+    access_token: string;
+    user: { email: string; full_name: string; role: string };
+  };
+
+  let expiresAt = Date.now() + 24 * 60 * 60 * 1000;
+  try {
+    const payload = JSON.parse(
+      Buffer.from(data.access_token.split(".")[1], "base64url").toString(
+        "utf-8",
+      ),
+    ) as { exp?: number };
+    if (typeof payload.exp === "number") {
+      expiresAt = payload.exp * 1000;
+    }
+  } catch {
+    // Use default 24h expiry fallback
+  }
+
+  cachedOfficialSession = {
+    token: data.access_token,
+    email: data.user.email,
+    name: data.user.full_name,
+    role: data.user.role,
+    expiresAt,
+  };
+  return cachedOfficialSession;
+}
+
+async function seedOfficialSession(page: Page): Promise<void> {
+  const session = await getOfficialSession();
+  await page.addInitScript(
+    ({ key, value }) => {
+      window.localStorage.setItem(key, JSON.stringify(value));
+    },
+    { key: AUTH_STORAGE_KEY, value: session },
+  );
+}
 
 const POTHOLE_IMAGE_URL =
   "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?w=800&fm=jpg&q=80";
@@ -135,6 +205,7 @@ test.describe.serial("RoadWatch Live End-to-End Suite", () => {
     const pageErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
+    await seedOfficialSession(page);
     await page.goto("/authority", { waitUntil: "networkidle" });
 
     // Assert KPI cards, Recharts charts, and Leaflet markers render
@@ -195,6 +266,7 @@ test.describe.serial("RoadWatch Live End-to-End Suite", () => {
     const repairedPath = testInfo.outputPath("repaired.jpg");
     await downloadImageTo(REPAIRED_ROAD_IMAGE_URL, repairedPath);
 
+    await seedOfficialSession(page);
     await page.goto("/authority", { waitUntil: "networkidle" });
     await page
       .locator('input[aria-label="Search tickets"]')
@@ -271,6 +343,7 @@ test.describe.serial("RoadWatch Live End-to-End Suite", () => {
     const pageErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
+    await seedOfficialSession(page);
     await page.goto("/citizen", { waitUntil: "networkidle" });
 
     const nav = page.locator('nav[aria-label="Portal navigation"]');
