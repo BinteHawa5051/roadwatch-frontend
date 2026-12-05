@@ -9,6 +9,7 @@ import {
   useMap,
 } from "react-leaflet";
 import { MapPin } from "lucide-react";
+import { cn } from "@/lib/utils";
 import type { DamageTicketResponse } from "@/types/api";
 
 let cityMapInstanceSeq = 0;
@@ -23,21 +24,21 @@ const DEFAULT_CENTER: [number, number] = [33.635, 73.06];
 const DEFAULT_ZOOM = 12;
 
 const SEVERITY_COLORS: Record<string, string> = {
-  critical: "#EF4444",
-  high: "#F97316",
+  critical: "#991B1B",
+  high: "#EA4318",
   medium: "#F59E0B",
-  low: "#64748B",
+  low: "#E6CA19",
 };
 
 const LEGEND_ITEMS = [
-  { label: "Critical", color: "#EF4444" },
-  { label: "High", color: "#F97316" },
+  { label: "Critical", color: "#991B1B" },
+  { label: "High", color: "#EA4318" },
   { label: "Medium", color: "#F59E0B" },
-  { label: "Low", color: "#64748B" },
+  { label: "Low", color: "#E6CA19" },
 ] as const;
 
 function getSeverityColor(severity: string): string {
-  return SEVERITY_COLORS[severity.toLowerCase()] ?? "#64748B";
+  return SEVERITY_COLORS[severity.toLowerCase()] ?? "#E6CA19";
 }
 
 function isValidLatLng(lat: number, lng: number): boolean {
@@ -169,117 +170,115 @@ export function CityDefectMap({
   );
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-      <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <MapPin className="size-4 text-slate-700" />
-          <h3 className="text-sm font-semibold text-slate-900">
-            City-Wide GIS Defect Map
-          </h3>
-        </div>
-        <span className="font-mono text-xs text-slate-500">
+    <div className="relative z-0 h-full w-full overflow-hidden rounded-2xl border border-border bg-card shadow-card">
+      {/* Full-Height Interactive Map Canvas */}
+      {mountId === null ? (
+        <div className="h-full w-full bg-surface-subtle" />
+      ) : (
+        <MapContainer
+          key={`city-defect-map-${mountId}`}
+          center={DEFAULT_CENTER}
+          zoom={DEFAULT_ZOOM}
+          scrollWheelZoom
+          className="h-full w-full"
+        >
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            className="authority-muted-tiles"
+          />
+
+          <MapFocusSelected
+            tickets={validTickets}
+            selectedTicketId={selectedTicketId}
+          />
+
+          {validTickets.map((ticket) => {
+            const color = getSeverityColor(ticket.severity_level);
+            const isSelected = ticket.id === selectedTicketId;
+
+            return (
+              <CircleMarker
+                key={ticket.id}
+                center={[ticket.latitude, ticket.longitude]}
+                radius={isSelected ? 12 : 8}
+                pathOptions={{
+                  color: isSelected ? "#0F1E36" : "#FFFFFF",
+                  weight: isSelected ? 3 : 2,
+                  fillColor: color,
+                  fillOpacity: isSelected ? 0.96 : 0.88,
+                }}
+              >
+                <Popup>
+                  <div className="min-w-[220px] space-y-2.5 text-foreground">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-bold text-navy">
+                        {ticket.ticket_code}
+                      </span>
+                      <span
+                        className={cn(
+                          "rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                          ticket.severity_level.toLowerCase() === "low"
+                            ? "text-navy"
+                            : "text-white",
+                        )}
+                        style={{ backgroundColor: color }}
+                      >
+                        {ticket.severity_level}
+                      </span>
+                    </div>
+
+                    <div className="space-y-0.5 text-xs">
+                      <p className="font-semibold text-foreground">
+                        {ticket.primary_class_code} —{" "}
+                        {ticket.primary_class_name}
+                      </p>
+                      <p className="text-muted-foreground">
+                        Status:{" "}
+                        <span className="font-medium text-foreground">
+                          {ticket.status}
+                        </span>
+                      </p>
+                      <p className="line-clamp-2 text-muted-foreground">
+                        {ticket.road_name ||
+                          `${ticket.latitude.toFixed(5)}, ${ticket.longitude.toFixed(5)}`}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => onSelectTicket(ticket)}
+                      className="w-full rounded-lg bg-navy px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-teal hover:text-teal-foreground"
+                    >
+                      View Ticket Details
+                    </button>
+                  </div>
+                </Popup>
+              </CircleMarker>
+            );
+          })}
+        </MapContainer>
+      )}
+
+      {/* Top-Right Floating Pin Counter Overlay */}
+      <div className="pointer-events-none absolute top-3 right-3 z-[500] inline-flex items-center gap-1.5 rounded-full border border-border/90 bg-white/92 px-3 py-1 font-mono text-xs font-semibold text-navy shadow-card backdrop-blur-sm">
+        <MapPin className="size-3.5 text-teal" />
+        <span>
           {validTickets.length} {validTickets.length === 1 ? "pin" : "pins"}
         </span>
       </div>
 
-      <div className="relative z-0 min-h-[380px] flex-1 lg:min-h-[520px]">
-        {mountId === null ? (
-          <div className="h-full min-h-[380px] w-full bg-slate-100 lg:min-h-[520px]" />
-        ) : (
-          <MapContainer
-            key={`city-defect-map-${mountId}`}
-            center={DEFAULT_CENTER}
-            zoom={DEFAULT_ZOOM}
-            scrollWheelZoom
-            className="h-full min-h-[380px] w-full lg:min-h-[520px]"
-          >
-            <TileLayer
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+      {/* Bottom-Left Floating Severity Legend Overlay */}
+      <div className="pointer-events-none absolute bottom-3 left-3 z-[500] flex flex-wrap items-center gap-2.5 rounded-full border border-border/90 bg-white/92 px-3 py-1.5 text-[11px] font-medium text-navy shadow-card backdrop-blur-sm">
+        {LEGEND_ITEMS.map(({ label, color }) => (
+          <div key={label} className="flex items-center gap-1.5">
+            <span
+              className="size-2 shrink-0 rounded-full ring-1 ring-black/15"
+              style={{ backgroundColor: color }}
             />
-
-            <MapFocusSelected
-              tickets={validTickets}
-              selectedTicketId={selectedTicketId}
-            />
-
-            {validTickets.map((ticket) => {
-              const color = getSeverityColor(ticket.severity_level);
-              const isSelected = ticket.id === selectedTicketId;
-
-              return (
-                <CircleMarker
-                  key={ticket.id}
-                  center={[ticket.latitude, ticket.longitude]}
-                  radius={isSelected ? 12 : 8}
-                  pathOptions={{
-                    color: isSelected ? "#0F172A" : "#FFFFFF",
-                    weight: isSelected ? 3 : 2,
-                    fillColor: color,
-                    fillOpacity: isSelected ? 0.95 : 0.85,
-                  }}
-                >
-                  <Popup>
-                    <div className="min-w-[210px] space-y-2 text-slate-900">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-bold text-slate-900">
-                          {ticket.ticket_code}
-                        </span>
-                        <span
-                          className="rounded-full px-2 py-0.5 text-[10px] font-semibold text-white"
-                          style={{ backgroundColor: color }}
-                        >
-                          {ticket.severity_level}
-                        </span>
-                      </div>
-
-                      <div className="space-y-0.5 text-xs">
-                        <p className="font-semibold text-slate-800">
-                          {ticket.primary_class_code} —{" "}
-                          {ticket.primary_class_name}
-                        </p>
-                        <p className="text-slate-600">
-                          Status:{" "}
-                          <span className="font-medium text-slate-800">
-                            {ticket.status}
-                          </span>
-                        </p>
-                        <p className="line-clamp-2 text-slate-600">
-                          {ticket.road_name ||
-                            `${ticket.latitude.toFixed(5)}, ${ticket.longitude.toFixed(5)}`}
-                        </p>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => onSelectTicket(ticket)}
-                        className="w-full rounded-md bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-slate-800"
-                      >
-                        View Ticket Details
-                      </button>
-                    </div>
-                  </Popup>
-                </CircleMarker>
-              );
-            })}
-          </MapContainer>
-        )}
-      </div>
-
-      {/* Compact Severity Legend */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-600">
-        <span className="font-medium text-slate-700">Severity Legend</span>
-        <div className="flex flex-wrap items-center gap-3">
-          {LEGEND_ITEMS.map(({ label, color }) => (
-            <div key={label} className="flex items-center gap-1.5">
-              <span
-                className="size-2.5 rounded-full ring-1 ring-black/10"
-                style={{ backgroundColor: color }}
-              />
-              <span>{label}</span>
-            </div>
-          ))}
-        </div>
+            <span>{label}</span>
+          </div>
+        ))}
       </div>
     </div>
   );

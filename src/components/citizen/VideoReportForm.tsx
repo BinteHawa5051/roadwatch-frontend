@@ -455,9 +455,9 @@ export function VideoReportForm({ onTrackTicket }: VideoReportFormProps) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid gap-6 lg:grid-cols-2">
         {/* Left Column: Video Upload + Inspection Settings */}
-        <div className="space-y-6 lg:col-span-5">
+        <div className="space-y-6">
           {/* Video Upload Card */}
           <Card className="border-slate-200 bg-white shadow-xs">
             <CardHeader className="pb-3">
@@ -647,7 +647,7 @@ export function VideoReportForm({ onTrackTicket }: VideoReportFormProps) {
         </div>
 
         {/* Right Column: Interactive Map + GPS Controls */}
-        <div className="lg:col-span-7">
+        <div>
           <Card className="h-full border-slate-200 bg-white shadow-xs">
             <CardHeader className="pb-3">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

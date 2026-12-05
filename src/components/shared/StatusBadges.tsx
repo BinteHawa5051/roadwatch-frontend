@@ -28,22 +28,25 @@ const STATUS_CONFIG: Record<
 > = {
   PENDING: {
     label: "Pending",
-    classes: "border-amber-200 bg-amber-50 text-amber-800",
+    classes:
+      "border-severity-low-border bg-severity-low-bg text-severity-low-fg",
     Icon: Clock,
   },
   IN_PROGRESS: {
     label: "In Progress",
-    classes: "border-blue-200 bg-blue-50 text-blue-800",
+    classes:
+      "border-severity-medium-border bg-severity-medium-bg text-severity-medium-fg",
     Icon: Wrench,
   },
   NEEDS_REVIEW: {
     label: "Needs Review",
-    classes: "border-purple-200 bg-purple-50 text-purple-800",
+    classes:
+      "border-severity-high-border bg-severity-high-bg text-severity-high-fg",
     Icon: AlertCircle,
   },
   RESOLVED: {
     label: "Resolved",
-    classes: "border-emerald-200 bg-emerald-50 text-emerald-800",
+    classes: "border-teal-border bg-teal-soft text-teal",
     Icon: CheckCircle2,
   },
 };
@@ -57,7 +60,7 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
       <Badge
         variant="outline"
         className={cn(
-          "gap-1.5 border-slate-200 bg-slate-100 text-slate-700",
+          "gap-1.5 rounded-full border-border bg-surface-subtle text-muted-foreground",
           className,
         )}
       >
@@ -69,7 +72,10 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
 
   const { label, classes, Icon } = config;
   return (
-    <Badge variant="outline" className={cn("gap-1.5", classes, className)}>
+    <Badge
+      variant="outline"
+      className={cn("gap-1.5 rounded-full font-medium", classes, className)}
+    >
       <Icon className="size-3" />
       <span>{label}</span>
     </Badge>
@@ -86,23 +92,32 @@ const SEVERITY_CONFIG: Record<
   {
     label: SeverityLevel;
     classes: string;
+    dotClass: string;
   }
 > = {
   low: {
     label: "Low",
-    classes: "border-slate-200 bg-slate-100 text-slate-700",
+    classes:
+      "border-severity-low-border bg-severity-low-bg text-severity-low-fg",
+    dotClass: "bg-severity-low",
   },
   medium: {
     label: "Medium",
-    classes: "border-amber-200 bg-amber-50 text-amber-800",
+    classes:
+      "border-severity-medium-border bg-severity-medium-bg text-severity-medium-fg",
+    dotClass: "bg-severity-medium",
   },
   high: {
     label: "High",
-    classes: "border-orange-200 bg-orange-50 text-orange-800",
+    classes:
+      "border-severity-high-border bg-severity-high-bg text-severity-high-fg",
+    dotClass: "bg-severity-high",
   },
   critical: {
     label: "Critical",
-    classes: "border-red-200 bg-red-50 text-red-800",
+    classes:
+      "border-severity-critical-border bg-severity-critical-bg font-semibold text-severity-critical-fg",
+    dotClass: "bg-severity-critical",
   },
 };
 
@@ -115,7 +130,7 @@ export function SeverityBadge({ severity, className }: SeverityBadgeProps) {
       <Badge
         variant="outline"
         className={cn(
-          "border-slate-200 bg-slate-100 text-slate-700",
+          "rounded-full border-border bg-surface-subtle text-muted-foreground",
           className,
         )}
       >
@@ -125,8 +140,12 @@ export function SeverityBadge({ severity, className }: SeverityBadgeProps) {
   }
 
   return (
-    <Badge variant="outline" className={cn(config.classes, className)}>
-      {config.label}
+    <Badge
+      variant="outline"
+      className={cn("gap-1.5 rounded-full font-medium", config.classes, className)}
+    >
+      <span className={cn("size-1.5 shrink-0 rounded-full", config.dotClass)} />
+      <span>{config.label}</span>
     </Badge>
   );
 }
@@ -145,19 +164,23 @@ const PRIORITY_CONFIG: Record<
 > = {
   LOW: {
     label: "LOW",
-    classes: "border-slate-200 bg-slate-100 text-slate-700",
+    classes:
+      "border-severity-low-border bg-severity-low-bg text-severity-low-fg",
   },
   MEDIUM: {
     label: "MEDIUM",
-    classes: "border-amber-200 bg-amber-50 text-amber-800",
+    classes:
+      "border-severity-medium-border bg-severity-medium-bg text-severity-medium-fg",
   },
   HIGH: {
     label: "HIGH",
-    classes: "border-orange-200 bg-orange-50 text-orange-800",
+    classes:
+      "border-severity-high-border bg-severity-high-bg text-severity-high-fg",
   },
   CRITICAL: {
     label: "CRITICAL",
-    classes: "border-red-200 bg-red-50 text-red-800",
+    classes:
+      "border-severity-critical-border bg-severity-critical-bg font-semibold text-severity-critical-fg",
   },
 };
 
@@ -170,7 +193,7 @@ export function PriorityBadge({ priority, className }: PriorityBadgeProps) {
       <Badge
         variant="outline"
         className={cn(
-          "border-slate-200 bg-slate-100 text-slate-700",
+          "rounded-full border-border bg-surface-subtle font-mono text-[11px] text-muted-foreground",
           className,
         )}
       >
@@ -182,7 +205,7 @@ export function PriorityBadge({ priority, className }: PriorityBadgeProps) {
   return (
     <Badge
       variant="outline"
-      className={cn("font-mono text-[11px]", config.classes, className)}
+      className={cn("rounded-full font-mono text-[11px]", config.classes, className)}
     >
       {config.label}
     </Badge>
