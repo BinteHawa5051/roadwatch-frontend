@@ -13,6 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+export const instant = false;
+
 const PIPELINE_STEPS = [
   {
     step: "01",

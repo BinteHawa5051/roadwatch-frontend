@@ -19,6 +19,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { DetectionResultCard } from "@/components/citizen/DetectionResultCard";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -42,6 +43,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, submitImageReport } from "@/lib/api";
 import { cacheTicketMedia } from "@/lib/media-cache";
+import { saveUserTicket } from "@/lib/user-tickets";
 import { cn } from "@/lib/utils";
 import type { ImageReportResultResponse, RoadTier } from "@/types/api";
 
@@ -217,6 +219,7 @@ export function ImageReportForm({
   onSuccess,
   onTrackTicket,
 }: ImageReportFormProps) {
+  const { session } = useAuth();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -393,6 +396,9 @@ export function ImageReportForm({
       const result = await submitImageReport(formData);
       if (result.ticket?.ticket_code) {
         void cacheTicketMedia(result.ticket.ticket_code, "before", selectedFile);
+        if (session?.email) {
+          saveUserTicket(session.email, result.ticket.ticket_code);
+        }
       }
       setSubmitResult(result);
       onSuccess?.(result, previewUrl);

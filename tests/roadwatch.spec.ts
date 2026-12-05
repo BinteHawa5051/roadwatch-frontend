@@ -131,6 +131,7 @@ test.describe.serial("RoadWatch Live End-to-End Suite", () => {
       pageErrors.push(err.message);
     });
 
+    await seedOfficialSession(page);
     await page.goto("/", { waitUntil: "networkidle" });
 
     // Confirm visible API Online badge in navbar
@@ -161,6 +162,7 @@ test.describe.serial("RoadWatch Live End-to-End Suite", () => {
     const potholePath = testInfo.outputPath("pothole.jpg");
     await downloadImageTo(POTHOLE_IMAGE_URL, potholePath);
 
+    await seedOfficialSession(page);
     await page.goto("/citizen?tab=report", { waitUntil: "networkidle" });
     await expect(
       page.locator("text=API Online >> visible=true").first(),
@@ -318,6 +320,7 @@ test.describe.serial("RoadWatch Live End-to-End Suite", () => {
   }) => {
     expect(createdTicketCode, "Ticket code from Test 2").toBeTruthy();
 
+    await seedOfficialSession(page);
     await page.goto("/citizen?tab=track", { waitUntil: "networkidle" });
     await page
       .locator('input[aria-label="Ticket code or numeric ID"]')

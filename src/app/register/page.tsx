@@ -3,6 +3,8 @@ import { RegisterForm } from "@/components/auth/RegisterForm";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 
+export const instant = false;
+
 function RegisterFormFallback() {
   return <Skeleton className="h-[440px] w-full max-w-md rounded-xl" />;
 }

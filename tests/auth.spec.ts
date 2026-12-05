@@ -47,9 +47,15 @@ test.describe("RoadWatch Authentication & Access Control", () => {
       page.getByText("Total Tickets", { exact: true }),
     ).toBeVisible({ timeout: 20_000 });
 
-    // Navbar displays OFFICIAL role badge and Sign out button
+    // Open profile avatar menu in navbar and click Sign out
+    const profileTrigger = page
+      .locator('header button[aria-label^="Open profile menu"]:visible')
+      .first();
+    await expect(profileTrigger).toBeVisible();
+    await profileTrigger.click();
+
     const signOutBtn = page
-      .locator('header button:has-text("Sign out"):visible, header button[aria-label="Sign out"]:visible')
+      .locator('header button[aria-label="Sign out"]:visible')
       .first();
     await expect(signOutBtn).toBeVisible();
 
@@ -88,15 +94,51 @@ test.describe("RoadWatch Authentication & Access Control", () => {
     await expect(page).toHaveURL(/\/login/, { timeout: 15_000 });
   });
 
-  test("/citizen stays public without signing in", async ({ page }) => {
+  test("signed-out visit to / redirects to /login", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.locator("#login-email")).toBeVisible();
+  });
+
+  test("signed-out visit to /citizen redirects to /login?next=%2Fcitizen and returns after login", async ({
+    page,
+  }) => {
     await page.goto("/citizen", { waitUntil: "networkidle" });
 
-    await expect(page).toHaveURL(/\/citizen/);
+    await expect(page).toHaveURL(/\/login\?next=%2Fcitizen/);
+    await expect(page.locator("#login-email")).toBeVisible();
+
+    await page.locator("#login-email").fill(CITIZEN_EMAIL);
+    await page.locator("#login-password").fill(CITIZEN_PASSWORD);
+    await page.getByRole("button", { name: /^Sign in$/i }).click();
+
+    await expect(page).toHaveURL(/\/citizen/, { timeout: 20_000 });
     await expect(
       page.getByText(/Citizen Reporting & Tracking Portal/i),
     ).toBeVisible({ timeout: 15_000 });
+  });
+
+  test("/login and /register stay reachable when signed out with minimal navbar", async ({
+    page,
+  }) => {
+    await page.goto("/login", { waitUntil: "networkidle" });
+    await expect(page).toHaveURL(/\/login/);
+    await expect(page.locator("#login-email")).toBeVisible();
+    await expect(page.locator("header").getByText("RoadWatch")).toBeVisible();
     await expect(
-      page.locator('header a:has-text("Sign in"):visible').first(),
-    ).toBeVisible();
+      page.locator('header nav[aria-label="Portal navigation"]'),
+    ).toHaveCount(0);
+    await expect(
+      page.locator('header button[aria-label^="Open profile menu"]'),
+    ).toHaveCount(0);
+
+    await page.goto("/register", { waitUntil: "networkidle" });
+    await expect(page).toHaveURL(/\/register/);
+    await expect(page.locator("#register-email")).toBeVisible();
+    await expect(page.locator("header").getByText("RoadWatch")).toBeVisible();
+    await expect(
+      page.locator('header nav[aria-label="Portal navigation"]'),
+    ).toHaveCount(0);
   });
 });

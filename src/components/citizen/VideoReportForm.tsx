@@ -23,6 +23,7 @@ import {
   Video,
   X,
 } from "lucide-react";
+import { useAuth } from "@/components/auth/AuthProvider";
 import {
   SeverityBadge,
   StatusBadge,
@@ -48,6 +49,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, submitVideoReport } from "@/lib/api";
+import { saveUserTickets } from "@/lib/user-tickets";
 import { cn } from "@/lib/utils";
 import type { RoadTier, VideoReportResultResponse } from "@/types/api";
 
@@ -94,6 +96,7 @@ function formatMegabytes(bytes: number): string {
 }
 
 export function VideoReportForm({ onTrackTicket }: VideoReportFormProps) {
+  const { session } = useAuth();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -252,6 +255,16 @@ export function VideoReportForm({ onTrackTicket }: VideoReportFormProps) {
 
     try {
       const response = await submitVideoReport(formData);
+      if (
+        session?.email &&
+        Array.isArray(response.tickets) &&
+        response.tickets.length > 0
+      ) {
+        saveUserTickets(
+          session.email,
+          response.tickets.map((t) => t.ticket_code),
+        );
+      }
       setResult(response);
     } catch (err) {
       if (err instanceof ApiError) {
